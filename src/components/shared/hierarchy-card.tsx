@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { User, UserPlus, ArrowRight } from "lucide-react";
+import { User } from "lucide-react";
 import { FaLinkedin, FaInstagram } from "react-icons/fa";
-import { ApplicationDialog } from "@/components/shared/application-dialog";
 import { ShareActions } from "@/components/shared/share-actions";
 import { slugify } from "@/lib/share";
 
@@ -12,7 +11,6 @@ export interface HierarchyPerson {
   intro?: string;
   linkedinUrl?: string;
   instagramUrl?: string;
-  /** Renders an "Open Position" card with an Apply Now CTA instead of a person. */
   vacant?: boolean;
 }
 
@@ -39,49 +37,6 @@ export function HierarchyCard({
     `person-${slugify(person.name)}-${slugify(person.role)}${
       applicationDepartment ? `-${slugify(applicationDepartment)}` : ""
     }`;
-
-  if (person.vacant) {
-    return (
-      <div
-        id={cardAnchor}
-        className={`scroll-mt-32 p-6 border-[1px] border-dashed border-accent/30 bg-accent/5 text-card-foreground flex flex-col items-center text-center h-full ${
-          featured ? "sm:p-8" : ""
-        }`}
-      >
-        <div
-          className={`rounded-full border-[1px] border-dashed border-accent/40 bg-accent/10 mb-5 flex items-center justify-center flex-shrink-0 ${
-            featured ? "w-32 h-32" : "w-24 h-24"
-          }`}
-        >
-          <UserPlus size={featured ? 32 : 24} strokeWidth={1.5} className="text-accent" aria-hidden="true" />
-        </div>
-        <p className="font-mono text-[10px] uppercase tracking-widest text-accent mb-2">Open Position</p>
-        <h3 className={`font-bold ${featured ? "text-xl" : "text-base"} text-card-foreground mb-4`}>
-          {person.role}
-        </h3>
-        <ApplicationDialog
-          trigger={
-            <button
-              type="button"
-              className="mt-auto inline-flex items-center gap-1.5 px-4 py-3 bg-accent text-accent-foreground text-xs font-semibold uppercase tracking-widest hover:bg-accent/90 transition-colors"
-            >
-              Apply for this role <ArrowRight size={12} aria-hidden="true" />
-            </button>
-          }
-          defaultPosition={person.role}
-          defaultDepartment={applicationDepartment}
-          title={`Apply for ${person.role}`}
-          description="Submit your application directly to the MEDX admin dashboard."
-        />
-        <ShareActions
-          title={person.role}
-          anchor={cardAnchor}
-          caption={`Open position at MEDX: ${person.role}`}
-          className="mt-3 justify-center"
-        />
-      </div>
-    );
-  }
 
   return (
     <div

@@ -17,6 +17,7 @@ import { LINKS } from "@/config/links";
 
 const SECTIONS = [
   { id: "team", label: "Team" },
+  { id: "open-positions", label: "Open Roles" },
   { id: "mentorship", label: "Mentorship" },
   { id: "tracker", label: "Tracker" },
   { id: "cohort", label: "Enroll" },

@@ -21,7 +21,12 @@ function positionId(scope: "global" | "department", departmentSlug: string | nul
   return `${scope}:${departmentSlug || "global"}:${title.trim().toLowerCase()}`;
 }
 
-export function buildOpenPositions(officers: SiteGlobalOfficer[] = [], departments: SiteDepartment[] = []): OpenPosition[] {
+export function buildOpenPositions(
+  officers: SiteGlobalOfficer[] = [],
+  departments: SiteDepartment[] = [],
+  leadershipSynced = false,
+  departmentsSynced = false,
+): OpenPosition[] {
   const positions = new Map<string, OpenPosition>();
 
   const add = (position: OpenPosition) => {
@@ -29,31 +34,35 @@ export function buildOpenPositions(officers: SiteGlobalOfficer[] = [], departmen
     if (!positions.has(position.id)) positions.set(position.id, position);
   };
 
-  GOVERNANCE.flatMap((level) => level.people)
-    .filter((person) => person.vacant)
-    .forEach((person) => {
-      add({
-        id: positionId("global", null, person.role),
-        title: person.role,
-        department: "Global",
-        departmentSlug: null,
-        scope: "global",
-      });
-    });
-
-  Object.entries(DEPARTMENT_ROSTERS).forEach(([slug, people]) => {
-    people
+  if (!leadershipSynced) {
+    GOVERNANCE.flatMap((level) => level.people)
       .filter((person) => person.vacant)
       .forEach((person) => {
         add({
-          id: positionId("department", slug, person.role),
+          id: positionId("global", null, person.role),
           title: person.role,
-          department: departmentName(slug, departments),
-          departmentSlug: slug,
-          scope: "department",
+          department: "Global",
+          departmentSlug: null,
+          scope: "global",
         });
       });
-  });
+  }
+
+  if (!departmentsSynced) {
+    Object.entries(DEPARTMENT_ROSTERS).forEach(([slug, people]) => {
+      people
+        .filter((person) => person.vacant)
+        .forEach((person) => {
+          add({
+            id: positionId("department", slug, person.role),
+            title: person.role,
+            department: departmentName(slug, departments),
+            departmentSlug: slug,
+            scope: "department",
+          });
+        });
+    });
+  }
 
   officers
     .filter((officer) => officer.vacant && officer.isActive)
