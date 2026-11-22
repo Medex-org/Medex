@@ -10,7 +10,7 @@ import { PartnerCard } from "@/components/shared/partner-card";
 import { ResearchTracker } from "@/components/shared/research-tracker";
 import { SimpleApplicationModal } from "@/components/shared/simple-application-modal";
 import { PARTNERS } from "@/data/partners";
-import { DEPARTMENTS } from "@/data/departments";
+import { departmentIcon } from "@/data/department-icons";
 import { RESEARCH_PROJECTS } from "@/data/research-projects";
 import { LINKS, BRAND } from "@/config/links";
 import { useSiteContent } from "@/hooks/use-site-content";
@@ -23,7 +23,7 @@ const JOIN_ROLES = [
 ];
 
 export default function Home() {
-  const { achievements, eventBanners, newsHighlights, webinars, partners } = useSiteContent();
+  const { achievements, departments, eventBanners, newsHighlights, webinars, partners } = useSiteContent();
 
   return (
     <Layout>
@@ -209,18 +209,22 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <FadeIn className="mb-16 text-center">
             <p className="font-mono text-xs uppercase tracking-widest text-secondary mb-4">Our Structure</p>
-            <h2 className="text-3xl md:text-4xl font-semibold text-primary mb-4">Six Departments</h2>
+            <h2 className="text-3xl md:text-4xl font-semibold text-primary mb-4">
+              {departments.length} {departments.length === 1 ? "Department" : "Departments"}
+            </h2>
             <div className="section-rule mx-auto" />
           </FadeIn>
 
           <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {DEPARTMENTS.map((dept) => (
+            {departments.map((dept) => {
+              const DeptIcon = departmentIcon(dept.iconKey);
+              return (
               <StaggerItem key={dept.href}>
                 <Link
                   href={dept.href}
                   className="p-8 border-[1px] border-border hover:border-accent/30 transition-all duration-300 bg-background flex flex-col h-full group hover:shadow-sm"
                 >
-                  <dept.icon size={24} className="text-secondary mb-6 group-hover:text-accent transition-colors" strokeWidth={1.5} aria-hidden="true" />
+                  <DeptIcon size={24} className="text-secondary mb-6 group-hover:text-accent transition-colors" strokeWidth={1.5} aria-hidden="true" />
                   <p className="font-mono text-xs uppercase tracking-widest text-secondary mb-1">{dept.tagline}</p>
                   <h3 className="text-lg font-semibold mb-3">{dept.shortName}</h3>
                   <p className="text-sm font-sans text-muted-foreground flex-grow mb-6 leading-relaxed">
@@ -231,7 +235,8 @@ export default function Home() {
                   </span>
                 </Link>
               </StaggerItem>
-            ))}
+              );
+            })}
           </StaggerContainer>
         </div>
       </section>

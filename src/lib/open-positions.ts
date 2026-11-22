@@ -1,7 +1,6 @@
-import { DEPARTMENTS } from "@/data/departments";
 import { DEPARTMENT_ROSTERS } from "@/data/department-roster";
 import { GOVERNANCE } from "@/data/governance";
-import type { SiteGlobalOfficer } from "@/data/site-content";
+import { FALLBACK_DEPARTMENTS, type SiteDepartment, type SiteGlobalOfficer } from "@/data/site-content";
 
 export interface OpenPosition {
   id: string;
@@ -11,16 +10,18 @@ export interface OpenPosition {
   scope: "global" | "department";
 }
 
-function departmentName(slug: string | null): string {
+function departmentName(slug: string | null, departments: SiteDepartment[]): string {
   if (!slug) return "Global";
-  return DEPARTMENTS.find((department) => department.slug === slug)?.shortName || slug;
+  const match = departments.find((department) => department.slug === slug)
+    || FALLBACK_DEPARTMENTS.find((department) => department.slug === slug);
+  return match?.shortName || slug;
 }
 
 function positionId(scope: "global" | "department", departmentSlug: string | null, title: string): string {
   return `${scope}:${departmentSlug || "global"}:${title.trim().toLowerCase()}`;
 }
 
-export function buildOpenPositions(officers: SiteGlobalOfficer[] = []): OpenPosition[] {
+export function buildOpenPositions(officers: SiteGlobalOfficer[] = [], departments: SiteDepartment[] = []): OpenPosition[] {
   const positions = new Map<string, OpenPosition>();
 
   const add = (position: OpenPosition) => {
@@ -47,7 +48,7 @@ export function buildOpenPositions(officers: SiteGlobalOfficer[] = []): OpenPosi
         add({
           id: positionId("department", slug, person.role),
           title: person.role,
-          department: departmentName(slug),
+          department: departmentName(slug, departments),
           departmentSlug: slug,
           scope: "department",
         });
@@ -60,7 +61,7 @@ export function buildOpenPositions(officers: SiteGlobalOfficer[] = []): OpenPosi
       add({
         id: positionId(officer.scope, officer.departmentSlug, officer.role),
         title: officer.role,
-        department: departmentName(officer.departmentSlug),
+        department: departmentName(officer.departmentSlug, departments),
         departmentSlug: officer.departmentSlug,
         scope: officer.scope,
       });

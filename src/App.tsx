@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, type ComponentType } from 'react';
 import { Route, Switch, Router as WouterRouter } from 'wouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
@@ -6,6 +6,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { Spinner } from '@/components/ui/spinner';
 import { AuthProvider } from '@/admin/auth/AuthProvider';
 import { RequireAuth } from '@/admin/auth/RequireAuth';
+import { useSiteContent } from '@/hooks/use-site-content';
 
 const Home = lazy(() => import('@/pages/home'));
 const About = lazy(() => import('@/pages/about'));
@@ -20,6 +21,7 @@ const DeptMedicalExchange = lazy(() => import('@/pages/departments/medical-excha
 const DeptTechnology = lazy(() => import('@/pages/departments/technology'));
 const DeptPartnerships = lazy(() => import('@/pages/departments/partnerships'));
 const MedxMinds = lazy(() => import('@/pages/departments/medx-minds'));
+const DynamicDepartmentPage = lazy(() => import('@/pages/departments/dynamic'));
 const Events = lazy(() => import('@/pages/events'));
 const Updates = lazy(() => import('@/pages/updates'));
 const CityReps = lazy(() => import('@/pages/city-reps'));
@@ -38,6 +40,12 @@ function RouteFallback() {
   );
 }
 
+function ActiveDepartment({ slug, Component }: { slug: string; Component: ComponentType }) {
+  const { departments } = useSiteContent();
+  const active = departments.some((department) => department.slug === slug && department.isActive);
+  return active ? <Component /> : <NotFound />;
+}
+
 function Router() {
   return (
     <Suspense fallback={<RouteFallback />}>
@@ -45,16 +53,16 @@ function Router() {
         <Route path="/" component={Home} />
         <Route path="/about" component={About} />
         <Route path="/team" component={Team} />
-        <Route path="/research" component={DeptResearch} />
-        <Route path="/education" component={DeptEducation} />
+        <Route path="/research"><ActiveDepartment slug="research" Component={DeptResearch} /></Route>
+        <Route path="/education"><ActiveDepartment slug="education" Component={DeptEducation} /></Route>
         <Route path="/education/research-compass" component={ResearchCompass} />
         <Route path="/education/what-is-clinical-research" component={WhatIsClinicalResearch} />
         <Route path="/education/medical-exchange-guide" component={MedicalExchangeGuide} />
         <Route path="/education/global-health-research" component={GlobalHealthResearch} />
-        <Route path="/medical-exchange" component={DeptMedicalExchange} />
-        <Route path="/technology" component={DeptTechnology} />
-        <Route path="/partnerships" component={DeptPartnerships} />
-        <Route path="/medx-minds" component={MedxMinds} />
+        <Route path="/medical-exchange"><ActiveDepartment slug="medical-exchange" Component={DeptMedicalExchange} /></Route>
+        <Route path="/technology"><ActiveDepartment slug="technology" Component={DeptTechnology} /></Route>
+        <Route path="/partnerships"><ActiveDepartment slug="partnerships" Component={DeptPartnerships} /></Route>
+        <Route path="/medx-minds"><ActiveDepartment slug="medx-minds" Component={MedxMinds} /></Route>
         <Route path="/events" component={Events} />
         <Route path="/updates" component={Updates} />
         <Route path="/city-reps" component={CityReps} />
@@ -65,6 +73,7 @@ function Router() {
             <AdminDashboard />
           </RequireAuth>
         </Route>
+        <Route path="/:slug" component={DynamicDepartmentPage} />
         <Route component={NotFound} />
       </Switch>
     </Suspense>

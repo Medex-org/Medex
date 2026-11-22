@@ -8,7 +8,6 @@ import type { ManagedContentItem } from "../admin-types";
 import { useAdminStore } from "../use-admin-store";
 import { useAuth } from "../auth/AuthProvider";
 import { isDepartmentAdmin, isSuperAdmin } from "../auth/access";
-import { DEPARTMENTS } from "@/data/departments";
 import {
   DEPARTMENT_LEVELS,
   DEPARTMENT_ROSTERS,
@@ -66,6 +65,7 @@ export function DepartmentTeamsManager() {
   const {
     managedContent,
     media,
+    siteDepartments,
     departmentsSynced,
     createManagedContent,
     updateManagedContent,
@@ -78,12 +78,13 @@ export function DepartmentTeamsManager() {
   const departmentAdmin = isDepartmentAdmin(profile?.role);
   const superAdmin = isSuperAdmin(profile?.role);
   const availableDepartments = useMemo(() => {
-    if (!departmentAdmin) return DEPARTMENTS;
+    const departments = siteDepartments.filter((department) => department.isActive);
+    if (!departmentAdmin) return departments;
     if (!profile?.department_slug) return [];
-    return DEPARTMENTS.filter((department) => department.slug === profile.department_slug);
-  }, [departmentAdmin, profile?.department_slug]);
+    return departments.filter((department) => department.slug === profile.department_slug);
+  }, [departmentAdmin, profile?.department_slug, siteDepartments]);
   const [selectedSlug, setSelectedSlug] = useState(
-    () => (departmentAdmin ? profile?.department_slug || "" : DEPARTMENTS[0].slug),
+    () => (departmentAdmin ? profile?.department_slug || "" : ""),
   );
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -95,7 +96,7 @@ export function DepartmentTeamsManager() {
     (item) => item.scope === "department" && item.departmentSlug === selectedSlug,
   );
   const orderedItems = [...departmentItems].sort((a, b) => a.sortOrder - b.sortOrder);
-  const selectedDepartment = DEPARTMENTS.find((department) => department.slug === selectedSlug);
+  const selectedDepartment = availableDepartments.find((department) => department.slug === selectedSlug);
 
   const levelItems = (levelKey: DepartmentLevelKey) =>
     orderedItems.filter((item) => {
@@ -113,8 +114,12 @@ export function DepartmentTeamsManager() {
   useEffect(() => {
     if (departmentAdmin) {
       setSelectedSlug(profile?.department_slug || "");
+      return;
     }
-  }, [departmentAdmin, profile?.department_slug]);
+    if (!availableDepartments.some((department) => department.slug === selectedSlug)) {
+      setSelectedSlug(availableDepartments[0]?.slug || "");
+    }
+  }, [departmentAdmin, profile?.department_slug, availableDepartments, selectedSlug]);
 
   const openCreate = (levelKey: DepartmentLevelKey = "chief") => {
     if (!selectedSlug) {

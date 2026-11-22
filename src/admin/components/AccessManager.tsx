@@ -3,8 +3,8 @@ import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
-import { DEPARTMENTS } from "@/data/departments";
 import { useAuth } from "../auth/AuthProvider";
+import { useAdminStore } from "../use-admin-store";
 import { isSuperAdmin } from "../auth/access";
 
 interface ProfileRow {
@@ -24,6 +24,7 @@ const ROLES = [
 
 export function AccessManager() {
   const { profile } = useAuth();
+  const { siteDepartments } = useAdminStore();
   const { toast } = useToast();
   const [rows, setRows] = useState<ProfileRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -146,7 +147,7 @@ export function AccessManager() {
                   aria-label={`Department for ${row.email || row.full_name || row.id}`}
                 >
                   <option value="">Select department</option>
-                  {DEPARTMENTS.map((department) => (
+                  {siteDepartments.filter((department) => department.isActive).map((department) => (
                     <option key={department.slug} value={department.slug}>
                       {department.shortName}
                     </option>

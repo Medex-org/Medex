@@ -30,9 +30,9 @@ const SECTIONS = [
 ];
 
 export default function Team() {
-  const { globalOfficers, leadershipSynced } = useSiteContent();
+  const { globalOfficers, departments, leadershipSynced } = useSiteContent();
   const governance = buildLeadershipLevels(globalOfficers, leadershipSynced);
-  const openPositions = useMemo(() => buildOpenPositions(globalOfficers), [globalOfficers]);
+  const openPositions = useMemo(() => buildOpenPositions(globalOfficers, departments), [globalOfficers, departments]);
   const groupedPositions = useMemo(() => {
     const groups = new Map<string, OpenPosition[]>();
     openPositions.forEach((position) => {

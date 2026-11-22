@@ -87,6 +87,7 @@ export type AdminSection =
   | "partners"
   | "officers"
   | "departments"
+  | "site-structure"
   | "applications"
   | "preferences";
 
@@ -158,6 +159,40 @@ export interface ManagedContentItem {
   supervisorKey?: string | null;
   isActive?: boolean;
 }
+
+export type AdminRepresentativeRole = "Country Representative" | "City Representative" | "Campus Ambassador";
+
+export interface AdminDepartment {
+  id: string;
+  slug: string;
+  name: string;
+  shortName: string;
+  tagline: string;
+  description: string;
+  iconKey: string;
+  link: string;
+  linkLabel: string;
+  imageId: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export type AdminDepartmentInput = Omit<AdminDepartment, "id">;
+
+export interface AdminRepresentative {
+  id: string;
+  name: string;
+  role: AdminRepresentativeRole;
+  country: string;
+  state: string;
+  city: string;
+  campus: string;
+  imageId: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export type AdminRepresentativeInput = Omit<AdminRepresentative, "id">;
 
 export interface AdminActionRequest {
   section: AdminSection;

@@ -1,7 +1,6 @@
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/animations";
 import { HierarchyCard } from "@/components/shared/hierarchy-card";
 import { buildDepartmentLevels } from "@/data/department-roster";
-import { DEPARTMENTS } from "@/data/departments";
 import { useSiteContent } from "@/hooks/use-site-content";
 
 export function DepartmentTeam({
@@ -15,11 +14,11 @@ export function DepartmentTeam({
   title?: string;
   muted?: boolean;
 }) {
-  const { globalOfficers, departmentsSynced } = useSiteContent();
+  const { globalOfficers, departments, departmentsSynced } = useSiteContent();
   const levels = buildDepartmentLevels(departmentSlug, globalOfficers, departmentsSynced)
     .filter((level) => level.people.length > 0);
   const departmentName =
-    DEPARTMENTS.find((department) => department.slug === departmentSlug)?.shortName || departmentSlug;
+    departments.find((department) => department.slug === departmentSlug)?.shortName || departmentSlug;
 
   if (!levels.length) return null;
 

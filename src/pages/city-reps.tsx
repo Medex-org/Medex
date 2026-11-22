@@ -5,14 +5,16 @@ import { SEO } from "@/data/seo";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/animations";
 import { ArrowRight } from "lucide-react";
 import { RegionalDashboard } from "@/components/shared/regional-dashboard";
-import { REGIONAL_LEADERSHIP } from "@/data/regional-leadership";
 import { LINKS } from "@/config/links";
-
-const countryCount = new Set(REGIONAL_LEADERSHIP.map((r) => r.country)).size;
-const repCount = REGIONAL_LEADERSHIP.filter((r) => r.role === "City Representative").length;
-const ambassadorCount = REGIONAL_LEADERSHIP.filter((r) => r.role === "Campus Ambassador").length;
+import { useSiteContent } from "@/hooks/use-site-content";
 
 export default function CityReps() {
+  const { representatives } = useSiteContent();
+  const countryCount = new Set(representatives.map((r) => r.country)).size;
+  const countryRepCount = representatives.filter((r) => r.role === "Country Representative").length;
+  const repCount = representatives.filter((r) => r.role === "City Representative").length;
+  const ambassadorCount = representatives.filter((r) => r.role === "Campus Ambassador").length;
+
   return (
     <Layout>
       <PageMeta {...SEO.cityReps} />
@@ -39,9 +41,10 @@ export default function CityReps() {
 
       {/* Stats Bar */}
       <section className="bg-primary text-primary-foreground border-b-[1px] border-border">
-        <StaggerContainer className="max-w-7xl mx-auto grid grid-cols-3 divide-x divide-primary-foreground/10">
+        <StaggerContainer className="max-w-7xl mx-auto grid grid-cols-2 divide-x divide-primary-foreground/10 lg:grid-cols-4">
           {[
             { num: `${countryCount}`, label: "Countries Represented Below" },
+            { num: `${countryRepCount}`, label: "Country Representatives" },
             { num: `${repCount}`, label: "City Representatives" },
             { num: `${ambassadorCount}`, label: "Campus Ambassadors" },
           ].map((s, i) => (
@@ -59,8 +62,22 @@ export default function CityReps() {
 
       {/* Apply CTAs */}
       <section className="py-16 px-4 sm:px-6 border-b-[1px] border-border">
-        <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           <FadeIn className="p-8 border-[1px] border-border bg-card flex flex-col">
+            <h3 className="text-lg font-semibold mb-2">Represent Your Country</h3>
+            <p className="font-sans text-sm text-muted-foreground leading-relaxed mb-6 flex-grow">
+              Lead MEDX outreach across an entire country and connect national research communities to global initiatives.
+            </p>
+            <a
+              href={LINKS.cityRepForm}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground font-semibold tracking-widest uppercase text-xs hover:bg-primary/90 transition-colors w-fit"
+            >
+              Apply Now <ArrowRight size={13} aria-hidden="true" />
+            </a>
+          </FadeIn>
+          <FadeIn delay={0.05} className="p-8 border-[1px] border-border bg-card flex flex-col">
             <h3 className="text-lg font-semibold mb-2">Apply for City Representative</h3>
             <p className="font-sans text-sm text-muted-foreground leading-relaxed mb-6 flex-grow">
               Lead MEDX initiatives in your city, coordinate with the global team, and build a
@@ -106,7 +123,7 @@ export default function CityReps() {
             <div className="section-rule" />
           </FadeIn>
           <FadeIn>
-            <RegionalDashboard entries={REGIONAL_LEADERSHIP} />
+            <RegionalDashboard entries={representatives} />
           </FadeIn>
         </div>
       </section>

@@ -8,7 +8,8 @@ import { MEDX_LOGO, MEDX_LOGO_WEBP } from "@/lib/brand";
 const medxLogo = MEDX_LOGO;
 const medxLogoWebp = MEDX_LOGO_WEBP;
 import { ThemeToggle } from "@/components/theme-toggle";
-import { DEPARTMENTS } from "@/data/departments";
+import { departmentIcon } from "@/data/department-icons";
+import { useSiteContent } from "@/hooks/use-site-content";
 import { LINKS, BRAND } from "@/config/links";
 import {
   DropdownMenu,
@@ -21,6 +22,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
   const [location] = useLocation();
+  const { departments } = useSiteContent();
 
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -84,7 +86,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { label: "City Reps", href: "/city-reps/" },
   ];
 
-  const isDeptActive = DEPARTMENTS.some((d) => d.href === location);
+  const isDeptActive = departments.some((d) => d.href === location);
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background text-foreground selection:bg-accent selection:text-white font-sans">
@@ -139,17 +141,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-72 p-2">
-                {DEPARTMENTS.map((dept) => (
-                  <DropdownMenuItem key={dept.href} asChild className="cursor-pointer py-2.5">
-                    <Link href={dept.href} className="flex items-start gap-3">
-                      <dept.icon size={16} strokeWidth={1.5} className="text-accent mt-0.5 flex-shrink-0" aria-hidden="true" />
-                      <span className="flex flex-col">
-                        <span className="font-medium text-sm">{dept.shortName}</span>
-                        <span className="text-xs text-muted-foreground font-mono">{dept.tagline}</span>
-                      </span>
-                    </Link>
-                  </DropdownMenuItem>
-                ))}
+                {departments.map((dept) => {
+                  const DeptIcon = departmentIcon(dept.iconKey);
+                  return (
+                    <DropdownMenuItem key={dept.href} asChild className="cursor-pointer py-2.5">
+                      <Link href={dept.href} className="flex items-start gap-3">
+                        <DeptIcon size={16} strokeWidth={1.5} className="text-accent mt-0.5 flex-shrink-0" aria-hidden="true" />
+                        <span className="flex flex-col">
+                          <span className="font-medium text-sm">{dept.shortName}</span>
+                          <span className="text-xs text-muted-foreground font-mono">{dept.tagline}</span>
+                        </span>
+                      </Link>
+                    </DropdownMenuItem>
+                  );
+                })}
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -218,7 +223,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <p className="font-mono text-xs uppercase tracking-widest text-secondary pt-6 pb-2">
                 Departments
               </p>
-              {DEPARTMENTS.map((dept) => (
+              {departments.map((dept) => (
                 <Link
                   key={dept.href}
                   href={dept.href}
@@ -291,7 +296,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 Departments
               </p>
               <ul className="space-y-2">
-                {DEPARTMENTS.map((dept) => (
+                {departments.map((dept) => (
                   <li key={dept.href}>
                     <Link
                       href={dept.href}

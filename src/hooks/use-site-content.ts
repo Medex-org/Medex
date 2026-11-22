@@ -12,18 +12,22 @@ import { DEPARTMENT_ROSTERS } from "@/data/department-roster";
 import {
   FALLBACK_ACHIEVEMENTS,
   FALLBACK_COURSES,
+  FALLBACK_DEPARTMENTS,
   FALLBACK_EVENTS,
   FALLBACK_EVENT_BANNERS,
   FALLBACK_NEWS_HIGHLIGHTS,
   FALLBACK_PARTNERS,
+  FALLBACK_REPRESENTATIVES,
   FALLBACK_WEBINARS,
   type SiteAchievement,
   type SiteCourse,
+  type SiteDepartment,
   type SiteEvent,
   type SiteEventBanner,
   type SiteGlobalOfficer,
   type SiteNewsHighlight,
   type SitePartner,
+  type SiteRepresentative,
   type SiteUpdate,
   type SiteWebinar,
 } from "@/data/site-content";
@@ -37,6 +41,8 @@ export interface SiteContent {
   globalOfficers: SiteGlobalOfficer[];
   leadershipSynced: boolean;
   departmentsSynced: boolean;
+  departments: SiteDepartment[];
+  representatives: SiteRepresentative[];
   courses: SiteCourse[];
   events: SiteEvent[];
   updates: SiteUpdate[];
@@ -59,6 +65,8 @@ export function useSiteContent(): SiteContent {
     globalOfficers: [],
     leadershipSynced: false,
     departmentsSynced: false,
+    departments: FALLBACK_DEPARTMENTS,
+    representatives: FALLBACK_REPRESENTATIVES,
     courses: FALLBACK_COURSES,
     events: FALLBACK_EVENTS,
     updates: [],
@@ -86,14 +94,47 @@ export function useSiteContent(): SiteContent {
           supabase.from("events").select("*").eq("status", "published").order("date"),
           supabase.from("news_updates").select("*").eq("status", "published").order("date", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }),
           supabase.from("media").select("id,bucket_path"),
+          supabase.from("departments").select("*").order("sort_order"),
+          supabase.from("regional_representatives").select("*").order("sort_order"),
         ]);
-        const firstError = results.find((result) => result.error)?.error;
+        const firstError = results.slice(0, 10).find((result) => result.error)?.error;
         if (firstError) throw firstError;
         if (!active) return;
         attempt = 0;
-        const [achievements, newsHighlights, webinars, eventBanners, partners, globalOfficers, courses, events, updates, media] = results;
+        const [achievements, newsHighlights, webinars, eventBanners, partners, globalOfficers, courses, events, updates, media, departments, representatives] = results;
         const mediaPaths = new Map((media.data || []).map((item) => [item.id, item.bucket_path]));
         const resolveMediaPath = (path: string | null) => publicMediaUrl(mediaPaths.get(path || "") || path);
+        const liveDepartments: SiteDepartment[] = departments.data?.length ? departments.data
+          .filter((item) => item.is_active !== false)
+          .map((item, index) => ({
+            id: item.id,
+            slug: item.slug,
+            href: `/${item.slug}/`,
+            name: item.name,
+            shortName: item.short_name || item.name,
+            tagline: item.tagline || "",
+            description: item.description || "",
+            iconKey: item.icon_key || "flask",
+            link: item.link || null,
+            linkLabel: item.link_label || null,
+            image: resolveMediaPath(item.image_path),
+            sortOrder: Number(item.sort_order) || index,
+            isActive: item.is_active !== false,
+          })) : FALLBACK_DEPARTMENTS;
+        const liveRepresentatives: SiteRepresentative[] = representatives.data?.length ? representatives.data
+          .filter((item) => item.is_active !== false)
+          .map((item, index) => ({
+            id: item.id,
+            name: item.name,
+            role: item.role === "Country Representative" || item.role === "Campus Ambassador" ? item.role : "City Representative",
+            country: item.country || "",
+            state: item.state || "",
+            city: item.city || "",
+            campus: item.campus || "",
+            image: resolveMediaPath(item.image_path),
+            sortOrder: Number(item.sort_order) || index,
+            isActive: item.is_active !== false,
+          })) : FALLBACK_REPRESENTATIVES;
         const fallbackAchievement = new Map(FALLBACK_ACHIEVEMENTS.map((item) => [contentKey(item.title), item]));
         const fallbackBanner = new Map(FALLBACK_EVENT_BANNERS.map((item) => [contentKey(item.label), item]));
         const fallbackPartner = new Map(FALLBACK_PARTNERS.map((item) => [contentKey(item.name), item]));
@@ -132,6 +173,8 @@ export function useSiteContent(): SiteContent {
           globalOfficers: officers,
           leadershipSynced,
           departmentsSynced,
+          departments: liveDepartments,
+          representatives: liveRepresentatives,
           courses: courses.data?.length ? courses.data.map((item) => ({ id: item.id, title: item.title, category: item.category || "", description: item.description || "", registrationUrl: item.registration_url || "" })) : FALLBACK_COURSES,
           events: events.data?.length ? events.data.map((item) => {
             const startDate = item.date || null;

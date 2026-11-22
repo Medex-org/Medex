@@ -1,6 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import type {
+  AdminDepartment,
+  AdminDepartmentInput,
+  AdminRepresentative,
+  AdminRepresentativeInput,
   Course,
   CourseInput,
   EventInput,
@@ -32,6 +36,8 @@ interface AdminStoreValue {
   events: EventItem[];
   media: MediaAsset[];
   applications: JobApplication[];
+  siteDepartments: AdminDepartment[];
+  siteRepresentatives: AdminRepresentative[];
   loading: boolean;
   createCourse: (input: CourseInput) => Promise<void>;
   updateCourse: (id: string, patch: CourseInput) => Promise<void>;
@@ -59,6 +65,14 @@ interface AdminStoreValue {
   updateManagedContent: (type: ManagedContentType, id: string, item: Omit<ManagedContentItem, "id">) => Promise<void>;
   reorderManagedContent: (type: ManagedContentType, orderedIds: string[], startAt?: number) => Promise<void>;
   deleteManagedContent: (type: ManagedContentType, id: string) => Promise<void>;
+  createDepartment: (input: AdminDepartmentInput) => Promise<void>;
+  updateDepartment: (id: string, input: AdminDepartmentInput) => Promise<void>;
+  setDepartmentActive: (id: string, isActive: boolean) => Promise<void>;
+  reorderDepartments: (orderedIds: string[]) => Promise<void>;
+  createRepresentative: (input: AdminRepresentativeInput) => Promise<void>;
+  updateRepresentative: (id: string, input: AdminRepresentativeInput) => Promise<void>;
+  setRepresentativeActive: (id: string, isActive: boolean) => Promise<void>;
+  reorderRepresentatives: (orderedIds: string[]) => Promise<void>;
   syncLeadershipRoster: () => Promise<{ inserted: number; alreadySynced: boolean }>;
 }
 
@@ -84,6 +98,8 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [media, setMedia] = useState<MediaAsset[]>([]);
   const [applications, setApplications] = useState<JobApplication[]>([]);
+  const [siteDepartments, setSiteDepartments] = useState<AdminDepartment[]>([]);
+  const [siteRepresentatives, setSiteRepresentatives] = useState<AdminRepresentative[]>([]);
   const [loading, setLoading] = useState(true);
   const [managedContent, setManagedContent] = useState<Record<ManagedContentType, ManagedContentItem[]>>({
     achievements: [], "news-highlights": [], webinars: [], banners: [], partners: [], officers: [],
@@ -158,14 +174,19 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
 
   const fetchAll = async () => {
     setLoading(true);
-    const [coursesRes, newsRes, eventsRes, mediaRes, applicationsRes, ...managedResults] = await Promise.all([
+    const [coursesRes, newsRes, eventsRes, mediaRes, applicationsRes, ...otherResults] = await Promise.all([
       supabase.from('courses').select('*').order('created_at', { ascending: false }),
       supabase.from('news_updates').select('*').order('created_at', { ascending: false }),
       supabase.from('events').select('*').order('date', { ascending: true }),
       supabase.from('media').select('*').order('created_at', { ascending: false }),
       supabase.from('applications').select('*').order('created_at', { ascending: false }),
       ...Object.values(managedTables).map((table) => supabase.from(table).select('*').order('sort_order')),
+      supabase.from('departments').select('*').order('sort_order'),
+      supabase.from('regional_representatives').select('*').order('sort_order'),
     ]);
+    const managedResults = otherResults.slice(0, Object.keys(managedTables).length);
+    const departmentsRes = otherResults[managedResults.length];
+    const representativesRes = otherResults[managedResults.length + 1];
 
     const mediaMap = new Map<string, MediaAsset>();
     (mediaRes.data || []).forEach((m: any) => {
@@ -195,6 +216,8 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
     (newsRes.data || []).forEach((item: any) => addReference(item.image_path, `News: ${item.title}`));
     (eventsRes.data || []).forEach((item: any) => addReference(item.image_path, `Event: ${item.title}`));
     managedResults.forEach((result, index) => (result.data || []).forEach((item: any) => addReference(item.image_path, `${Object.keys(managedTables)[index]}: ${item.title || item.label || item.name}`)));
+    (departmentsRes?.data || []).forEach((item: any) => addReference(item.image_path, `Department: ${item.name}`));
+    (representativesRes?.data || []).forEach((item: any) => addReference(item.image_path, `Representative: ${item.name}`));
     mediaMap.forEach((asset) => { asset.usedIn = references.get(asset.id) || []; });
 
     setCourses((coursesRes.data || []).map((c: any) => ({
@@ -249,6 +272,33 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
       created_at: a.created_at,
       updated_at: a.updated_at || a.created_at,
     })));
+    setSiteDepartments((departmentsRes?.data || []).map((d: any) => ({
+      id: d.id,
+      slug: d.slug,
+      name: d.name,
+      shortName: d.short_name || d.name,
+      tagline: d.tagline || "",
+      description: d.description || "",
+      iconKey: d.icon_key || "flask",
+      link: d.link || "",
+      linkLabel: d.link_label || "",
+      imageId: mediaIdForPath(d.image_path),
+      sortOrder: d.sort_order || 0,
+      isActive: d.is_active !== false,
+    })));
+    setSiteRepresentatives((representativesRes?.data || []).map((r: any) => ({
+      id: r.id,
+      name: r.name,
+      role: r.role === "Country Representative" || r.role === "Campus Ambassador" ? r.role : "City Representative",
+      country: r.country || "",
+      state: r.state || "",
+      city: r.city || "",
+      campus: r.campus || "",
+      imageId: mediaIdForPath(r.image_path),
+      sortOrder: r.sort_order || 0,
+      isActive: r.is_active !== false,
+    })));
+
     const managedTypes = Object.keys(managedTables) as ManagedContentType[];
     const officerIndex = managedTypes.indexOf("officers");
     const officerRows = managedResults[officerIndex]?.data || [];
@@ -334,6 +384,35 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
     return { sort_order: sortOrder, image_path: imagePath, title: item.title, description: item.description };
   };
 
+  const siteImagePath = (imageId: string | null) =>
+    imageId ? media.find((asset) => asset.id === imageId)?.bucketPath || imageId : null;
+
+  const departmentPayload = (item: AdminDepartmentInput): Record<string, string | number | boolean | null> => ({
+    slug: item.slug,
+    name: item.name,
+    short_name: item.shortName,
+    tagline: item.tagline,
+    description: item.description,
+    icon_key: item.iconKey,
+    link: item.link || null,
+    link_label: item.linkLabel || null,
+    image_path: siteImagePath(item.imageId),
+    sort_order: item.sortOrder,
+    is_active: item.isActive,
+  });
+
+  const representativePayload = (item: AdminRepresentativeInput): Record<string, string | number | boolean | null> => ({
+    name: item.name,
+    role: item.role,
+    country: item.country,
+    state: item.state,
+    city: item.city,
+    campus: item.campus,
+    image_path: siteImagePath(item.imageId),
+    sort_order: item.sortOrder,
+    is_active: item.isActive,
+  });
+
   const throwIfError = (error: unknown) => {
     if (error) throw new Error(formatSupabaseError(error));
   };
@@ -371,6 +450,70 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
   const deleteManagedContent = async (type: ManagedContentType, id: string) => {
     const { error } = await supabase.from(managedTables[type]).delete().eq("id", id);
     throwIfError(error);
+    await fetchAll();
+  };
+
+  const createDepartment = async (input: AdminDepartmentInput) => {
+    const { error } = await supabase.from("departments").insert(departmentPayload(input) as never);
+    throwIfError(error);
+    await fetchAll();
+  };
+
+  const updateDepartment = async (id: string, input: AdminDepartmentInput) => {
+    const { error } = await supabase
+      .from("departments")
+      .update({ ...departmentPayload(input), updated_at: timestamp() } as never)
+      .eq("id", id);
+    throwIfError(error);
+    await fetchAll();
+  };
+
+  const setDepartmentActive = async (id: string, isActive: boolean) => {
+    const { error } = await supabase
+      .from("departments")
+      .update({ is_active: isActive, updated_at: timestamp() } as never)
+      .eq("id", id);
+    throwIfError(error);
+    await fetchAll();
+  };
+
+  const reorderDepartments = async (orderedIds: string[]) => {
+    const results = await Promise.all(orderedIds.map((id, index) =>
+      supabase.from("departments").update({ sort_order: index, updated_at: timestamp() } as never).eq("id", id),
+    ));
+    throwIfError(results.find((result) => result.error)?.error ?? null);
+    await fetchAll();
+  };
+
+  const createRepresentative = async (input: AdminRepresentativeInput) => {
+    const { error } = await supabase.from("regional_representatives").insert(representativePayload(input) as never);
+    throwIfError(error);
+    await fetchAll();
+  };
+
+  const updateRepresentative = async (id: string, input: AdminRepresentativeInput) => {
+    const { error } = await supabase
+      .from("regional_representatives")
+      .update({ ...representativePayload(input), updated_at: timestamp() } as never)
+      .eq("id", id);
+    throwIfError(error);
+    await fetchAll();
+  };
+
+  const setRepresentativeActive = async (id: string, isActive: boolean) => {
+    const { error } = await supabase
+      .from("regional_representatives")
+      .update({ is_active: isActive, updated_at: timestamp() } as never)
+      .eq("id", id);
+    throwIfError(error);
+    await fetchAll();
+  };
+
+  const reorderRepresentatives = async (orderedIds: string[]) => {
+    const results = await Promise.all(orderedIds.map((id, index) =>
+      supabase.from("regional_representatives").update({ sort_order: index, updated_at: timestamp() } as never).eq("id", id),
+    ));
+    throwIfError(results.find((result) => result.error)?.error ?? null);
     await fetchAll();
   };
 
@@ -658,15 +801,17 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
   };
 
   const value = useMemo<AdminStoreValue>(() => ({
-    courses, news, events, media, applications, loading,
+    courses, news, events, media, applications, siteDepartments, siteRepresentatives, loading,
     createCourse, updateCourse, deleteCourse, toggleCourseStatus,
     createNews, updateNews, deleteNews, toggleNewsStatus,
     createEvent, updateEvent, deleteEvent, toggleEventStatus,
     updateApplicationStatus, deleteApplication,
     addMedia, removeMedia, refresh: fetchAll, managedContent, leadershipSynced, departmentsSynced,
     createManagedContent, updateManagedContent, reorderManagedContent, deleteManagedContent,
+    createDepartment, updateDepartment, setDepartmentActive, reorderDepartments,
+    createRepresentative, updateRepresentative, setRepresentativeActive, reorderRepresentatives,
     uploadMedia, uploadMediaFiles, syncLeadershipRoster,
-  }), [courses, news, events, media, applications, loading, managedContent, leadershipSynced, departmentsSynced]);
+  }), [courses, news, events, media, applications, siteDepartments, siteRepresentatives, loading, managedContent, leadershipSynced, departmentsSynced]);
 
   return <AdminStoreContext.Provider value={value}>{children}</AdminStoreContext.Provider>;
 }

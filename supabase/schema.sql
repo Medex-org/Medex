@@ -169,6 +169,38 @@ create table if not exists public.applications (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.departments (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique check (slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'),
+  name text not null,
+  short_name text not null,
+  tagline text not null default '',
+  description text not null default '',
+  icon_key text not null default 'flask',
+  link text,
+  link_label text,
+  image_path text,
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.regional_representatives (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  role text not null check (role in ('Country Representative', 'City Representative', 'Campus Ambassador')),
+  country text not null,
+  state text not null default '',
+  city text not null default '',
+  campus text not null default '',
+  image_path text,
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- ---------------------------------------------------------------------------
 -- 2. Repair columns
 --
@@ -320,6 +352,44 @@ update public.applications set status = 'new' where status is null;
 update public.global_officers set scope = 'global' where scope is null;
 update public.global_officers set is_active = true where is_active is null;
 update public.global_officers set sort_order = 0 where sort_order is null;
+alter table public.departments
+  add column if not exists slug text unique,
+  add column if not exists name text,
+  add column if not exists short_name text,
+  add column if not exists tagline text not null default '',
+  add column if not exists description text not null default '',
+  add column if not exists icon_key text not null default 'flask',
+  add column if not exists link text,
+  add column if not exists link_label text,
+  add column if not exists image_path text,
+  add column if not exists sort_order integer not null default 0,
+  add column if not exists is_active boolean not null default true,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+alter table public.regional_representatives
+  add column if not exists name text,
+  add column if not exists role text,
+  add column if not exists country text,
+  add column if not exists state text not null default '',
+  add column if not exists city text not null default '',
+  add column if not exists campus text not null default '',
+  add column if not exists image_path text,
+  add column if not exists sort_order integer not null default 0,
+  add column if not exists is_active boolean not null default true,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+create unique index if not exists regional_representatives_identity_key
+  on public.regional_representatives (name, role, country, state, city, campus);
+update public.departments set tagline = '' where tagline is null;
+update public.departments set description = '' where description is null;
+update public.departments set icon_key = 'flask' where icon_key is null;
+update public.departments set sort_order = 0 where sort_order is null;
+update public.departments set is_active = true where is_active is null;
+update public.regional_representatives set state = '' where state is null;
+update public.regional_representatives set city = '' where city is null;
+update public.regional_representatives set campus = '' where campus is null;
+update public.regional_representatives set sort_order = 0 where sort_order is null;
+update public.regional_representatives set is_active = true where is_active is null;
 
 -- ---------------------------------------------------------------------------
 -- 3. Access helper functions
@@ -407,6 +477,8 @@ alter table public.event_banners enable row level security;
 alter table public.partners enable row level security;
 alter table public.global_officers enable row level security;
 alter table public.applications enable row level security;
+alter table public.departments enable row level security;
+alter table public.regional_representatives enable row level security;
 
 -- Profiles: users can read themselves; super admins can read and update all.
 drop policy if exists "Users can read their own profile" on public.profiles;
@@ -577,6 +649,58 @@ create policy "Admins can delete applications"
 on public.applications for delete to authenticated
 using (public.can_manage_content());
 
+drop policy if exists "Public can read active departments" on public.departments;
+create policy "Public can read active departments"
+on public.departments for select to anon, authenticated
+using (is_active);
+
+drop policy if exists "Admins can read all departments" on public.departments;
+create policy "Admins can read all departments"
+on public.departments for select to authenticated
+using (public.can_manage_content());
+
+drop policy if exists "Admins can insert departments" on public.departments;
+create policy "Admins can insert departments"
+on public.departments for insert to authenticated
+with check (public.can_manage_content());
+
+drop policy if exists "Admins can update departments" on public.departments;
+create policy "Admins can update departments"
+on public.departments for update to authenticated
+using (public.can_manage_content())
+with check (public.can_manage_content());
+
+drop policy if exists "Admins can delete departments" on public.departments;
+create policy "Admins can delete departments"
+on public.departments for delete to authenticated
+using (public.can_manage_content());
+
+drop policy if exists "Public can read active representatives" on public.regional_representatives;
+create policy "Public can read active representatives"
+on public.regional_representatives for select to anon, authenticated
+using (is_active);
+
+drop policy if exists "Admins can read all representatives" on public.regional_representatives;
+create policy "Admins can read all representatives"
+on public.regional_representatives for select to authenticated
+using (public.can_manage_content());
+
+drop policy if exists "Admins can insert representatives" on public.regional_representatives;
+create policy "Admins can insert representatives"
+on public.regional_representatives for insert to authenticated
+with check (public.can_manage_content());
+
+drop policy if exists "Admins can update representatives" on public.regional_representatives;
+create policy "Admins can update representatives"
+on public.regional_representatives for update to authenticated
+using (public.can_manage_content())
+with check (public.can_manage_content());
+
+drop policy if exists "Admins can delete representatives" on public.regional_representatives;
+create policy "Admins can delete representatives"
+on public.regional_representatives for delete to authenticated
+using (public.can_manage_content());
+
 -- ---------------------------------------------------------------------------
 -- 6. Storage bucket and object policies
 -- ---------------------------------------------------------------------------
@@ -688,6 +812,41 @@ select * from (values
   ('NSRI BUMHS-LC', 'National Students Research Institution', null, 3)
 ) as seed(name, description, linkedin_url, sort_order)
 where not exists (select 1 from public.partners);
+
+insert into public.departments (slug, name, short_name, tagline, description, icon_key, sort_order)
+select * from (values
+  ('research', 'Department of Research', 'Research', 'SRMA Mentorship · Cohorts · Publication', 'Structured mentorship and cohort programs guiding students from methodology basics to published, peer-reviewed research.', 'flask', 0),
+  ('education', 'Department of Education', 'Education & Higher Pathways', 'Academic Programs · Higher Pathways', 'Health awareness, clinical skills training, evidence-based study materials, and guidance for USMLE, PLAB, AMC & Gulf licensing.', 'graduation', 1),
+  ('medical-exchange', 'Department of Medical Exchange', 'Medical Exchange', 'SUSI · UGRAD · Global Electives', 'International exchange placements, electives, and observership announcements connecting students across borders.', 'globe', 2),
+  ('technology', 'Department of Technology & Innovation', 'Technology & Innovation', 'Centralized LMS · AI Study Companion', 'The technology backbone of MEDX - a centralized learning platform with course tracking, certificates, and AI-assisted study tools.', 'cpu', 3),
+  ('partnerships', 'Department of Partnerships & External Affairs', 'Partnerships & External Affairs', 'Strategic Collaborations', 'Building and stewarding MEDX''s strategic collaborations with institutions, forums, and organizations worldwide.', 'handshake', 4),
+  ('medx-minds', 'Department of MEDX Minds', 'MEDX Minds', 'Mental Health & Wellbeing', 'Dedicated to student mental health - burnout prevention, resilience, peer community, and storytelling.', 'heart', 5)
+) as seed(slug, name, short_name, tagline, description, icon_key, sort_order)
+where not exists (select 1 from public.departments);
+
+insert into public.regional_representatives (name, role, country, state, city, campus, sort_order)
+select * from (values
+  ('Abdul Waseh Khan', 'City Representative', 'Pakistan', 'Khyber Pakhtunkhwa', 'Abbottabad', 'AIMC Abbottabad', 0),
+  ('Rishmi Ayodhya Sri Wijebandara', 'City Representative', 'Sri Lanka', 'Western Province', 'Colombo', 'Edgehill University UK', 1),
+  ('Mahrukh Randhawa', 'City Representative', 'Pakistan', 'Punjab', 'Faisalabad', 'Aziz Fatima Medical College', 2),
+  ('Stefanny Yelitzha Lopez Prada', 'City Representative', 'Colombia', 'Santander', 'Bucaramanga', 'UNAB', 3),
+  ('Ghulam Dastagir', 'City Representative', 'Pakistan', 'Khyber Pakhtunkhwa', 'D.I. Khan', 'BMC Quetta', 4),
+  ('Laksh Anand Lasi', 'City Representative', 'Pakistan', 'Sindh', 'Karachi', 'Bolan Medical College', 5),
+  ('Muhammad Abubakar', 'City Representative', 'Pakistan', 'Punjab', 'Sialkot', 'KMSMC Sialkot', 6),
+  ('Ibrahim', 'City Representative', 'Canada', 'Unspecified Region', 'Canada', 'General', 7),
+  ('Farheen Kausar Khattak', 'Campus Ambassador', 'Pakistan', 'Khyber Pakhtunkhwa', 'Peshawar', 'KMC Peshawar', 8),
+  ('Afza Ilyas Kamboh', 'Campus Ambassador', 'Pakistan', 'Balochistan', 'Quetta', 'BMC Quetta', 9),
+  ('Aiss Talib', 'Campus Ambassador', 'Pakistan', 'Punjab', 'Multan', 'CMH Multan', 10),
+  ('Tooba Maqsood', 'Campus Ambassador', 'Pakistan', 'Punjab', 'Rawalpindi', 'Rawalpindi Medical University', 11),
+  ('Fareeha Awan', 'Campus Ambassador', 'Pakistan', 'Punjab', 'Lahore', 'Fatima Jinnah Medical University', 12)
+) as seed(name, role, country, state, city, campus, sort_order)
+where not exists (select 1 from public.regional_representatives);
+
+update public.profiles
+set role = 'super_admin',
+    department_slug = null,
+    updated_at = now()
+where role is distinct from 'super_admin';
 
 insert into public.global_officers (name, role, intro, sort_order)
 select * from (values

@@ -1,4 +1,7 @@
 import { LINKS } from "@/config/links";
+import { DEPARTMENTS } from "@/data/departments";
+import { DEPARTMENT_ICON_KEYS } from "@/data/department-icons";
+import { REGIONAL_LEADERSHIP } from "@/data/regional-leadership";
 import { mediaUrl } from "@/lib/media-url";
 
 export interface SiteAchievement {
@@ -86,6 +89,66 @@ export interface SiteUpdate {
   date: string;
   image: string | null;
 }
+
+export type RepresentativeRole = "Country Representative" | "City Representative" | "Campus Ambassador";
+
+export interface SiteDepartment {
+  id: string;
+  slug: string;
+  href: string;
+  name: string;
+  shortName: string;
+  tagline: string;
+  description: string;
+  iconKey: string;
+  link: string | null;
+  linkLabel: string | null;
+  image: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface SiteRepresentative {
+  id: string;
+  name: string;
+  role: RepresentativeRole;
+  country: string;
+  state: string;
+  city: string;
+  campus: string;
+  image: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export const FALLBACK_DEPARTMENTS: SiteDepartment[] = DEPARTMENTS.map((department, index) => ({
+  id: `fallback-${department.slug}`,
+  slug: department.slug,
+  href: department.href,
+  name: department.name,
+  shortName: department.shortName,
+  tagline: department.tagline,
+  description: department.description,
+  iconKey: DEPARTMENT_ICON_KEYS[index] || "flask",
+  link: null,
+  linkLabel: null,
+  image: null,
+  sortOrder: index,
+  isActive: true,
+}));
+
+export const FALLBACK_REPRESENTATIVES: SiteRepresentative[] = REGIONAL_LEADERSHIP.map((representative, index) => ({
+  id: `fallback-${index}`,
+  name: representative.name,
+  role: representative.role,
+  country: representative.country,
+  state: representative.state,
+  city: representative.city,
+  campus: representative.campus,
+  image: null,
+  sortOrder: index,
+  isActive: true,
+}));
 
 export const FALLBACK_ACHIEVEMENTS: SiteAchievement[] = [
   { id: "srma", title: "6-Lecture SRMA Workshop Series", badge: "Flagship", image: mediaUrl("medx-systematic-review-and-meta-analysis-project.webp"), description: "A structured six-lecture series on systematic review and meta-analysis methodology, from basics to publication." },

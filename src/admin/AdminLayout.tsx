@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import {
   BookOpen,
+  Building2,
   CalendarDays,
   ExternalLink,
   Images,
@@ -42,6 +43,7 @@ const NAV_ITEMS: {
   { id: "partners", label: "Partners", icon: ShieldCheck },
   { id: "officers", label: "Global Officers", icon: Users },
   { id: "departments", label: "Department Teams", icon: Users },
+  { id: "site-structure", label: "Site Structure", icon: Building2 },
   { id: "applications", label: "Applications", icon: Inbox },
   { id: "preferences", label: "Preferences & Access", icon: ShieldCheck },
 ];
@@ -59,6 +61,7 @@ const SECTION_LABELS: Record<AdminSection, string> = {
   partners: "Partners",
   officers: "Global Officers",
   departments: "Department Teams",
+  "site-structure": "Site Structure",
   applications: "Applications",
   preferences: "Preferences & Access",
 };

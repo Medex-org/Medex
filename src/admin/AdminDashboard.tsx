@@ -16,6 +16,7 @@ import { ManagedContentManager } from "./components/ManagedContentManager";
 import { OfficersManager } from "./components/OfficersManager";
 import { DepartmentTeamsManager } from "./components/DepartmentTeamsManager";
 import { ApplicationsManager } from "./components/ApplicationsManager";
+import { SiteStructureManager } from "./components/SiteStructureManager";
 
 const SECTIONS: AdminSection[] = [
   "overview",
@@ -30,6 +31,7 @@ const SECTIONS: AdminSection[] = [
   "partners",
   "officers",
   "departments",
+  "site-structure",
   "applications",
   "preferences",
 ];
@@ -129,6 +131,7 @@ function DashboardShell() {
       {section === "partners" ? <ManagedContentManager type="partners" request={request?.section === "partners" ? request : undefined} clearRequest={clearRequest} /> : null}
       {section === "officers" ? <OfficersManager request={request?.section === "officers" ? request : undefined} clearRequest={clearRequest} /> : null}
       {section === "departments" ? <DepartmentTeamsManager /> : null}
+      {section === "site-structure" ? <SiteStructureManager /> : null}
       {section === "applications" ? <ApplicationsManager /> : null}
       {section === "preferences" ? <PreferencesPanel /> : null}
     </AdminLayout>
