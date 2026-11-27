@@ -36,6 +36,7 @@ export const LINKS = {
   },
 
   email: "connect@medx.org",
+  inquiryEmail: "shanmukagottimukkala@gmail.com",
 } as const;
 
 export const BRAND = {

@@ -146,7 +146,7 @@ export default function DepartmentResearch() {
               >
                 <span className="font-semibold text-sm">{program}</span>
                 <a
-                  href={`mailto:${LINKS.email}?subject=${encodeURIComponent(`Cohort Application - ${program}`)}&body=${encodeURIComponent(`Name:\nEmail:\nProgram: ${program}\n\nI would like to apply for this cohort.`)}`}
+                  href={`mailto:${LINKS.inquiryEmail}?subject=${encodeURIComponent(`Cohort Application - ${program}`)}&body=${encodeURIComponent(`Name:\nEmail:\nProgram: ${program}\n\nI would like to apply for this cohort.`)}`}
                   aria-label={`Apply for ${program} by email`}
                   className="inline-flex items-center gap-1 py-2 -my-2 text-xs font-semibold uppercase tracking-widest text-accent hover:opacity-70 transition-opacity flex-shrink-0"
                 >
@@ -213,7 +213,7 @@ export default function DepartmentResearch() {
                   </button>
                 }
                 title="Be a Mentee"
-                description="A quick inquiry - for the full cohort application, use the Mentee Application Form."
+                description="A quick inquiry to help us find the right research track for you."
                 subject="MEDX Research - Be a Mentee Inquiry"
                 fields={[
                   { name: "name", label: "Full Name", required: true },

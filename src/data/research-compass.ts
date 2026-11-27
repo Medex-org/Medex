@@ -248,6 +248,6 @@ export const RESEARCH_FAQS: ResearchFaq[] = [
   {
     question: "What should I do first?",
     answer:
-      "Choose one focused question, read recent literature, and speak to a mentor about a small, realistic contribution. Use the six-step Research Compass above to decide what to do next.",
+      "Choose one focused question, read recent literature, and speak to a mentor about a small, realistic contribution. Use the six-step Research Compass to decide what to do next.",
   },
 ];

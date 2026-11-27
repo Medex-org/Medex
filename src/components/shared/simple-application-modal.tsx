@@ -37,6 +37,7 @@ interface SimpleApplicationModalProps {
   fields: QAField[];
   /** Email subject line generated for the mailto compose action */
   subject: string;
+  email?: string;
   submitLabel?: string;
   note?: string;
 }
@@ -52,6 +53,7 @@ export function SimpleApplicationModal({
   description,
   fields,
   subject,
+  email = LINKS.inquiryEmail,
   submitLabel = "Compose Application Email",
   note,
 }: SimpleApplicationModalProps) {
@@ -67,7 +69,7 @@ export function SimpleApplicationModal({
     e.preventDefault();
     const bodyLines = fields.map((f) => `${f.label}: ${values[f.name] || "-"}`);
     const body = encodeURIComponent(bodyLines.join("\n"));
-    const mailto = `mailto:${LINKS.email}?subject=${encodeURIComponent(subject)}&body=${body}`;
+    const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${body}`;
     window.location.href = mailto;
     setSent(true);
   }
@@ -99,7 +101,7 @@ export function SimpleApplicationModal({
             <Mail size={28} className="text-accent mx-auto mb-4" strokeWidth={1.5} aria-hidden="true" />
             <p className="font-sans text-sm text-muted-foreground leading-relaxed">
               Your email client should have opened with your responses pre-filled.
-              Please review it and hit send to <strong className="text-foreground">{LINKS.email}</strong> to
+              Please review it and hit send to <strong className="text-foreground">{email}</strong> to
               complete your submission.
             </p>
           </div>

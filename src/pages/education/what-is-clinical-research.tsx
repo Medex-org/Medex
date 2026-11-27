@@ -81,9 +81,9 @@ export default function WhatIsClinicalResearch() {
       ]}
       related={[
         {
-          label: "MEDX Research Compass",
+          label: "Research Compass: six steps from question to publication",
           href: "/education/research-compass/",
-          description: "Follow a step-by-step route from first question to publication.",
+          description: "Use the Research Compass six-step roadmap and checklist to plan your first project.",
         },
         {
           label: "Medical Exchange Guide",

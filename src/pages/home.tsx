@@ -65,6 +65,12 @@ export default function Home() {
               Explore Departments
             </Link>
           </div>
+          <Link
+            href="/education/research-compass/"
+            className="mt-7 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-accent hover:opacity-70 transition-opacity"
+          >
+            How to start medical research as a student <ArrowRight size={14} aria-hidden="true" />
+          </Link>
         </div>
       </section>
 

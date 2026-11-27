@@ -96,7 +96,7 @@ export function ApplicationDialog({
       message || "-",
     ].join("\n");
     const subject = `MEDX application — ${positionTitle || "Open position"}`;
-    window.location.href = `mailto:${LINKS.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = `mailto:${LINKS.inquiryEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     setEmailOpened(true);
     setError("");
   }
@@ -169,7 +169,7 @@ export function ApplicationDialog({
             <Mail size={28} className="text-accent mx-auto mb-4" strokeWidth={1.5} aria-hidden="true" />
             <p className="font-sans text-sm text-muted-foreground leading-relaxed">
               Your email client should have opened with your application details. Send it to{" "}
-              <strong className="text-foreground">{LINKS.email}</strong> to complete the submission.
+              <strong className="text-foreground">{LINKS.inquiryEmail}</strong> to complete the submission.
             </p>
             <DialogFooter className="mt-6">
               <Button type="button" onClick={() => handleOpenChange(false)} className="w-full">

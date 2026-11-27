@@ -105,7 +105,7 @@ export default function DepartmentEducation() {
                 </p>
               </div>
               <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-accent whitespace-nowrap">
-                Open the Compass <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" aria-hidden="true" />
+                Start with the six-step Research Compass <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" aria-hidden="true" />
               </span>
             </Link>
           </FadeIn>

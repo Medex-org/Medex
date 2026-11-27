@@ -26,7 +26,7 @@ export function LteEnrollment() {
     const body = encodeURIComponent(
       `Name: ${name}\nEmail: ${email}\nSelected Tier: ${tier}\nLeads: Sasha Zaki, Bisma Bashir`,
     );
-    window.location.href = `mailto:${LINKS.email}?subject=${encodeURIComponent(subject)}&body=${body}`;
+    window.location.href = `mailto:${LINKS.inquiryEmail}?subject=${encodeURIComponent(subject)}&body=${body}`;
     setRequested(true);
   }
 

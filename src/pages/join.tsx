@@ -215,7 +215,7 @@ export default function Join() {
                 />
               </a>
               <p className="text-xs font-mono text-muted-foreground uppercase tracking-widest mt-4">
-                Applications reviewed on a rolling basis.
+                Check each application track for current details.
               </p>
             </FadeIn>
 

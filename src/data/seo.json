@@ -40,6 +40,7 @@
     "crumb": "Research Compass",
     "title": "How to Start Medical Research | MEDX Research Compass",
     "description": "A step-by-step research roadmap for medical and health-science students: find a question, review the literature, design a study, handle ethics, analyse data, and publish.",
+    "image": "https://medxred.org/og-image.png",
     "faq": [
       {
         "question": "Do I need previous research experience to start?",
@@ -113,7 +114,7 @@
     "path": "/join/",
     "crumb": "Join",
     "title": "Join MedX R&ED | Apply for Medical Research Programs",
-    "description": "Apply to MedX R&ED's clinical research & medical exchange programs. Open to medical students worldwide. Monthly intake."
+    "description": "Explore current MEDX R&Ed application tracks for medical and health-science students."
   },
   {
     "key": "whatIsClinicalResearch",

@@ -28,6 +28,7 @@ const TEMPLATE_PATH = path.join(DIST_DIR, "index.html");
 const SEO_PATH = path.join(ROOT, "src", "data", "seo.json");
 const SITE_URL = "https://medxred.org";
 const SITE_NAME = "MEDX R&Ed";
+const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
 
 const SEGMENT_LABELS = {
   about: "About",
@@ -187,12 +188,15 @@ function stampHtml(template, entry) {
     /(<meta property="og:description" content=")[^"]*(")/,
     `$1${description}$2`,
   );
+  const image = escapeHtml(entry.image ?? DEFAULT_IMAGE);
+  html = replaceTag(html, /(<meta property="og:image" content=")[^"]*(")/, `$1${image}$2`);
   html = replaceTag(html, /(<meta name="twitter:title" content=")[^"]*(")/, `$1${title}$2`);
   html = replaceTag(
     html,
     /(<meta name="twitter:description" content=")[^"]*(")/,
     `$1${description}$2`,
   );
+  html = replaceTag(html, /(<meta name="twitter:image" content=")[^"]*(")/, `$1${image}$2`);
   html = replaceTag(html, /<!-- SEO_JSON_LD -->/, jsonLd(entry));
   return html;
 }

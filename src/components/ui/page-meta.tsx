@@ -5,10 +5,12 @@ const SITE_URL = "https://medxred.org";
 const DEFAULT_TITLE = `${SITE_NAME} | Clinical Research & Medical Education`;
 const DEFAULT_DESCRIPTION =
   "MEDX R&Ed advances clinical research education, medical exchange, and technology for global health. Join our global student-led mission.";
+const DEFAULT_IMAGE = "https://medxred.org/og-image.png";
 
 interface PageMetaProps {
   title: string;
   description: string;
+  image?: string;
   noindex?: boolean;
   brandSuffix?: boolean;
 }
@@ -52,7 +54,7 @@ function setCanonical(href: string) {
  * don't execute JS - the per-route static HTML stamped by
  * scripts/generate-static-meta.mjs at build time is what they actually see.
  */
-export function PageMeta({ title, description, noindex = false, brandSuffix = true }: PageMetaProps) {
+export function PageMeta({ title, description, image = DEFAULT_IMAGE, noindex = false, brandSuffix = true }: PageMetaProps) {
   useEffect(() => {
     const fullTitle =
       !brandSuffix || BRAND_PATTERN.test(title) ? title : `${title} - ${SITE_NAME}`;
@@ -61,8 +63,10 @@ export function PageMeta({ title, description, noindex = false, brandSuffix = tr
     setMetaByAttr("name", "description", description);
     setMetaByAttr("property", "og:title", fullTitle);
     setMetaByAttr("property", "og:description", description);
+    setMetaByAttr("property", "og:image", image);
     setMetaByAttr("name", "twitter:title", fullTitle);
     setMetaByAttr("name", "twitter:description", description);
+    setMetaByAttr("name", "twitter:image", image);
     setRobots(noindex ? "noindex, nofollow" : "index, follow");
 
     const canonical = `${SITE_URL}${canonicalPath()}`;
@@ -74,13 +78,15 @@ export function PageMeta({ title, description, noindex = false, brandSuffix = tr
       setMetaByAttr("name", "description", DEFAULT_DESCRIPTION);
       setMetaByAttr("property", "og:title", DEFAULT_TITLE);
       setMetaByAttr("property", "og:description", DEFAULT_DESCRIPTION);
+      setMetaByAttr("property", "og:image", DEFAULT_IMAGE);
       setMetaByAttr("name", "twitter:title", DEFAULT_TITLE);
       setMetaByAttr("name", "twitter:description", DEFAULT_DESCRIPTION);
+      setMetaByAttr("name", "twitter:image", DEFAULT_IMAGE);
       setRobots("index, follow");
       setCanonical(`${SITE_URL}/`);
       setMetaByAttr("property", "og:url", `${SITE_URL}/`);
     };
-  }, [title, description, noindex, brandSuffix]);
+  }, [title, description, image, noindex, brandSuffix]);
 
   return null;
 }

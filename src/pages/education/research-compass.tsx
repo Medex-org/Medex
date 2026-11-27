@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link } from "wouter";
-import { ArrowRight, Compass } from "lucide-react";
+import { ArrowDown, ArrowRight, Compass } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { BreadcrumbNav } from "@/components/shared/breadcrumb-nav";
 import { PageMeta } from "@/components/ui/page-meta";
@@ -49,27 +49,29 @@ export default function ResearchCompass() {
                 <Compass size={14} aria-hidden="true" /> MEDX Research Compass
               </p>
               <h1 className="text-4xl md:text-6xl font-semibold leading-[1.08] mb-6">
-                From Curiosity
+                How do I start medical research
                 <br />
-                <em className="font-serif font-light not-italic text-accent">to Publication</em>
+                <em className="font-serif font-light not-italic text-accent">as a student?</em>
               </h1>
               <p className="font-sans text-lg md:text-xl text-primary-foreground/70 leading-relaxed max-w-2xl mb-8">
-                A practical route for medical and health-science students who want to
-                start research without pretending they already know everything.
+                Start with one focused question, find out what is already known, choose
+                a method you can finish, and plan ethics before you collect data. You
+                do not need prior experience - you need a clear first step and a mentor
+                who can check your plan.
               </p>
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
                 <a
-                  href="#roadmap"
+                  href="#checklist"
                   className="inline-flex items-center gap-2 px-7 py-4 bg-accent text-accent-foreground font-semibold tracking-widest uppercase text-xs hover:bg-accent/90 transition-colors"
                 >
-                  Start the Roadmap <ArrowRight size={14} aria-hidden="true" />
+                  Start the checklist <ArrowRight size={14} aria-hidden="true" />
                 </a>
-                <Link
-                  href="/research/"
+                <a
+                  href="#roadmap"
                   className="inline-flex items-center gap-2 px-7 py-4 border-[1px] border-primary-foreground/20 text-primary-foreground font-semibold tracking-widest uppercase text-xs hover:bg-primary-foreground/10 transition-colors"
                 >
-                  Explore Research <ArrowRight size={14} aria-hidden="true" />
-                </Link>
+                  See the six steps <ArrowRight size={14} aria-hidden="true" />
+                </a>
               </div>
               <p className="font-mono text-[10px] uppercase tracking-widest text-primary-foreground/60 mt-6">
                 No prior experience required
@@ -145,6 +147,58 @@ export default function ResearchCompass() {
               ))}
             </StaggerContainer>
           </div>
+        </div>
+      </section>
+
+      <section className="border-y-[1px] border-border bg-card py-20 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-[0.75fr_1.25fr] gap-10 items-start">
+          <FadeIn>
+            <p className="font-mono text-xs uppercase tracking-widest text-secondary mb-4">
+              Worked Example
+            </p>
+            <h2 className="text-3xl md:text-4xl font-semibold text-primary mb-4">
+              From a broad topic to a question you can answer
+            </h2>
+            <div className="section-rule mb-5" />
+            <p className="font-sans text-secondary leading-relaxed">
+              A topic is too broad when you could read for months and still not know
+              what to measure. Narrow it by naming the people, what you are comparing
+              or measuring, and the outcome.
+            </p>
+          </FadeIn>
+          <FadeIn delay={0.1}>
+            <div className="border-[1px] border-border bg-background p-6 md:p-8">
+              <div className="border-b-[1px] border-border pb-5">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-secondary mb-2">
+                  Broad topic
+                </p>
+                <p className="font-sans text-base text-foreground">Medical students and research training</p>
+              </div>
+              <ArrowDown size={16} className="text-accent my-5" aria-hidden="true" />
+              <div className="border-b-[1px] border-border pb-5">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-secondary mb-2">
+                  Focused interest
+                </p>
+                <p className="font-sans text-base text-foreground">
+                  Systematic review training and confidence with critical appraisal
+                </p>
+              </div>
+              <ArrowDown size={16} className="text-accent my-5" aria-hidden="true" />
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-accent mb-2">
+                  Research question
+                </p>
+                <p className="font-serif text-lg md:text-xl text-primary leading-relaxed">
+                  Among medical and health-science students, does completing a
+                  six-lecture SRMA workshop change self-rated confidence in critical
+                  appraisal, measured before and after the series?
+                </p>
+              </div>
+              <p className="font-sans text-xs text-muted-foreground leading-relaxed mt-6 border-t-[1px] border-border pt-5">
+                Now you can choose a design, decide what to measure, and plan the ethics and analysis.
+              </p>
+            </div>
+          </FadeIn>
         </div>
       </section>
 
@@ -258,7 +312,7 @@ export default function ResearchCompass() {
         </div>
       </section>
 
-      <section className="border-y-[1px] border-border bg-card py-24 px-4 sm:px-6">
+      <section id="checklist" className="border-y-[1px] border-border bg-card py-24 px-4 sm:px-6 scroll-mt-24">
         <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-[0.8fr_1.2fr] gap-12 items-start">
           <FadeIn>
             <p className="font-mono text-xs uppercase tracking-widest text-secondary mb-4">
@@ -323,6 +377,28 @@ export default function ResearchCompass() {
               ))}
             </div>
           </FadeIn>
+        </div>
+        <div className="mt-12 max-w-5xl mx-auto border-t-[1px] border-border pt-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-widest text-secondary mb-3">
+                Next action
+              </p>
+              <h3 className="text-lg font-semibold text-primary mb-2">
+                Ask about a beginner-friendly first project
+              </h3>
+              <p className="font-sans text-sm text-muted-foreground leading-relaxed max-w-2xl">
+                Tell us your research interest and weekly time commitment to start
+                the conversation.
+              </p>
+            </div>
+            <Link
+              href="/research/#applications"
+              className="inline-flex items-center gap-2 px-6 py-3 border-[1px] border-border bg-background text-primary font-semibold tracking-widest uppercase text-xs hover:border-accent/40 transition-colors whitespace-nowrap"
+            >
+              Send a mentee inquiry <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </section>
 
