@@ -30,7 +30,7 @@ export const LINKS = {
   social: {
     linkedin:
       "https://www.linkedin.com/company/medx-medical-exchange-research-and-education",
-    instagram: "https://www.instagram.com/medxresearch_education",
+    instagram: "https://www.instagram.com/medx_research_education/",
     whatsappCommunity: "https://chat.whatsapp.com/Gxqcdg1itm1La2Yt2d1EdO",
     whatsappChannel: "https://whatsapp.com/channel/0029VbAYOnk7DAWpfVCs8V1Y",
   },

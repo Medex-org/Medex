@@ -6,6 +6,7 @@ import { ArrowRight, Mic } from "lucide-react";
 import { Link } from "wouter";
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from "@/components/ui/carousel";
 import { LightboxImage } from "@/components/shared/lightbox-image";
+import { MedxInstagramFeed } from "@/components/shared/medx-instagram-feed";
 import { PartnerCard } from "@/components/shared/partner-card";
 import { ResearchTracker } from "@/components/shared/research-tracker";
 import { SimpleApplicationModal } from "@/components/shared/simple-application-modal";
@@ -191,6 +192,8 @@ export default function Home() {
           </FadeIn>
         </div>
       </section>
+
+      <MedxInstagramFeed />
 
       {/* ── Partnerships Banner ──────────────────────────────────────── */}
       <section className="py-24 px-4 sm:px-6">
