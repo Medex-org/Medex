@@ -7,6 +7,10 @@ export interface SeoEntry {
   description: string;
   image?: string;
   brandSuffix?: boolean;
+  type?: "article" | "website";
+  datePublished?: string;
+  dateModified?: string;
+  faq?: { question: string; answer: string }[];
 }
 
 export const SEO_ROUTES = seoRoutes as SeoEntry[];
@@ -17,6 +21,6 @@ export const SEO_ROUTES = seoRoutes as SeoEntry[];
  * (via seo.json directly) to stamp real per-route HTML for social crawlers,
  * which - unlike PageMeta's useEffect - don't execute JS.
  */
-export const SEO: Record<string, Pick<SeoEntry, "title" | "description" | "image" | "brandSuffix">> = Object.fromEntries(
-  SEO_ROUTES.map(({ key, title, description, image, brandSuffix }) => [key, { title, description, image, brandSuffix }]),
+export const SEO: Record<string, Pick<SeoEntry, "title" | "description" | "image" | "brandSuffix" | "type">> = Object.fromEntries(
+  SEO_ROUTES.map(({ key, title, description, image, brandSuffix, type }) => [key, { title, description, image, brandSuffix, type }]),
 );

@@ -37,7 +37,7 @@ export default function Home() {
 
         <div className="relative z-10 max-w-4xl mx-auto">
           <p className="font-mono text-xs uppercase tracking-[0.25em] text-secondary mb-6">
-            Medical Exchange · Research · Education
+            Medical Exchange Program · Clinical Research · Education
           </p>
           <h1 className="text-5xl md:text-7xl lg:text-8xl font-semibold tracking-tight leading-[1.05] text-primary mb-8">
             Where Curiosity<br />
@@ -72,6 +72,51 @@ export default function Home() {
           >
             How to start medical research as a student <ArrowRight size={14} aria-hidden="true" />
           </Link>
+        </div>
+      </section>
+
+      {/* ── What is MEDX R&Ed (SEO intro) ────────────────────────────── */}
+      <section className="border-b-[1px] border-border py-20 px-4 sm:px-6">
+        <div className="max-w-4xl mx-auto">
+          <FadeIn>
+            <p className="font-mono text-xs uppercase tracking-widest text-secondary mb-4">
+              About MEDX R&amp;Ed
+            </p>
+            <h2 className="text-3xl md:text-4xl font-semibold text-primary mb-4">
+              What is MEDX R&amp;Ed?
+            </h2>
+            <div className="section-rule mb-8" />
+            <div className="space-y-5 font-sans text-lg text-secondary leading-relaxed">
+              <p>
+                MEDX R&amp;Ed is a student-led international organization for{" "}
+                <Link
+                  href="/medical-exchange/"
+                  className="text-accent hover:opacity-70 transition-opacity underline underline-offset-2"
+                >
+                  medical exchange programs
+                </Link>
+                ,{" "}
+                <Link
+                  href="/education/what-is-clinical-research/"
+                  className="text-accent hover:opacity-70 transition-opacity underline underline-offset-2"
+                >
+                  clinical research education
+                </Link>
+                , and global health mentorship. We connect medical and health-science
+                students across 10+ countries with structured research training,
+                cross-border clinical experiences, and free learning guides.
+              </p>
+              <p>
+                Whether you are looking for a{" "}
+                <strong className="font-semibold text-primary">medical exchange program</strong>,
+                trying to understand{" "}
+                <strong className="font-semibold text-primary">what clinical research is</strong>,
+                or ready to join a mentored research cohort, MEDX R&amp;Ed gives you a
+                clear next step - with real people, real projects, and a community that
+                learns together.
+              </p>
+            </div>
+          </FadeIn>
         </div>
       </section>
 
@@ -438,6 +483,95 @@ export default function Home() {
               </StaggerItem>
             ))}
           </StaggerContainer>
+        </div>
+      </section>
+
+      {/* ── Free Guides ──────────────────────────────────────────────── */}
+      <section className="border-t-[1px] border-border bg-card py-20 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto">
+          <FadeIn className="mb-10 text-center">
+            <p className="font-mono text-xs uppercase tracking-widest text-secondary mb-4">
+              Learn the Fundamentals
+            </p>
+            <h2 className="text-3xl md:text-4xl font-semibold text-primary mb-4">
+              Free Medical Research &amp; Exchange Guides
+            </h2>
+            <div className="section-rule mx-auto" />
+          </FadeIn>
+          <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              {
+                href: "/education/what-is-clinical-research/",
+                label: "What Is Clinical Research?",
+                desc: "Definition, types, phases, and how students can contribute to trustworthy research.",
+              },
+              {
+                href: "/education/medical-exchange-guide/",
+                label: "Medical Exchange Program Guide",
+                desc: "Eligibility, applications, costs, and what to expect from global clinical rotations.",
+              },
+              {
+                href: "/education/global-health-research/",
+                label: "Global Health Research",
+                desc: "How equitable international collaborations are built and sustained.",
+              },
+            ].map((guide) => (
+              <StaggerItem key={guide.href} className="h-full">
+                <Link
+                  href={guide.href}
+                  className="group flex h-full flex-col p-8 border-[1px] border-border bg-background hover:border-accent/40 transition-colors"
+                >
+                  <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                    {guide.label}
+                    <ArrowRight
+                      size={15}
+                      className="text-accent group-hover:translate-x-1 transition-transform"
+                      aria-hidden="true"
+                    />
+                  </h3>
+                  <p className="font-sans text-sm text-muted-foreground leading-relaxed">
+                    {guide.desc}
+                  </p>
+                </Link>
+              </StaggerItem>
+            ))}
+          </StaggerContainer>
+        </div>
+      </section>
+
+      {/* ── FAQ ──────────────────────────────────────────────────────── */}
+      <section id="faq" className="border-t-[1px] border-border py-20 px-4 sm:px-6 scroll-mt-32">
+        <div className="max-w-4xl mx-auto">
+          <FadeIn className="mb-10">
+            <p className="font-mono text-xs uppercase tracking-widest text-secondary mb-4">
+              Questions
+            </p>
+            <h2 className="text-3xl md:text-4xl font-semibold text-primary mb-4">
+              Frequently Asked Questions
+            </h2>
+            <div className="section-rule" />
+          </FadeIn>
+          <div className="space-y-8">
+            {[
+              {
+                q: "What is MEDX R&Ed?",
+                a: "MEDX R&Ed is a student-led international organization that advances clinical research education and medical exchange programs for medical and health-science students across 10+ countries.",
+              },
+              {
+                q: "Who can join MEDX R&Ed?",
+                a: "Medical and health-science students, early-career researchers, and educators can join as workshop participants, City Representatives, Campus Ambassadors, or MEDX Minds associates.",
+              },
+              {
+                q: "Is MEDX R&Ed free to join?",
+                a: "Many MEDX resources, webinars, and guides are free, while structured cohorts and membership tracks may have program fees or scholarships. Check the Join page for current application tracks.",
+              },
+            ].map((faq) => (
+              <FadeIn key={faq.q}>
+                <h3 className="font-semibold text-lg text-primary mb-2">{faq.q}</h3>
+                <p className="font-sans text-secondary leading-relaxed">{faq.a}</p>
+              </FadeIn>
+            ))}
+          </div>
         </div>
       </section>
     </Layout>

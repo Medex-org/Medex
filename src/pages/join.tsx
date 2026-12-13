@@ -307,6 +307,46 @@ export default function Join() {
         </div>
       </section>
 
+      {/* ── Join FAQ ─────────────────────────────────────────────────── */}
+      <section id="faq" className="py-24 px-4 sm:px-6 border-t-[1px] border-border scroll-mt-32">
+        <div className="max-w-3xl mx-auto">
+          <FadeIn className="mb-10">
+            <p className="font-mono text-xs uppercase tracking-widest text-secondary mb-4">
+              Questions
+            </p>
+            <h2 className="text-3xl font-semibold text-primary mb-4">
+              Joining MEDX R&amp;Ed: FAQs
+            </h2>
+            <div className="section-rule" />
+          </FadeIn>
+          <div className="space-y-8">
+            {[
+              {
+                q: "Who is eligible to join MEDX R&Ed?",
+                a: "MEDX R&Ed is open to medical and health-science students, early-career researchers, and educators. Some tracks require current enrolment, while others welcome anyone interested in evidence-based medicine and global health.",
+              },
+              {
+                q: "What roles can I apply for?",
+                a: "You can apply as a City Representative, Campus Ambassador, workshop participant, or MEDX Minds associate. Each track has its own requirements and application form, listed on the Join page.",
+              },
+              {
+                q: "Are there fees or scholarships?",
+                a: "Many MEDX activities and webinars are free. Structured cohorts and membership tracks may carry program fees, and members can be eligible for scholarships, sponsorship, and discounts on selected programs.",
+              },
+              {
+                q: "How long does the application take?",
+                a: "Most application forms take only a few minutes. Review times vary by track and intake, so keep an eye on your email and MEDX channels for follow-up details.",
+              },
+            ].map((faq) => (
+              <FadeIn key={faq.q}>
+                <h3 className="font-semibold text-lg text-primary mb-2">{faq.q}</h3>
+                <p className="font-sans text-secondary leading-relaxed">{faq.a}</p>
+              </FadeIn>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Motto */}
       <section className="bg-accent text-accent-foreground py-20 px-4 sm:px-6 text-center">
         <FadeIn>

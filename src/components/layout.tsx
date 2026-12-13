@@ -307,6 +307,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   </li>
                 ))}
               </ul>
+              <p className="font-mono text-xs uppercase tracking-widest text-footer-foreground/50 mt-6 mb-3">
+                Guides
+              </p>
+              <ul className="space-y-2">
+                {[
+                  { href: "/education/what-is-clinical-research/", label: "What Is Clinical Research?" },
+                  { href: "/education/medical-exchange-guide/", label: "Medical Exchange Guide" },
+                  { href: "/education/global-health-research/", label: "Global Health Research" },
+                ].map((guide) => (
+                  <li key={guide.href}>
+                    <Link
+                      href={guide.href}
+                      className="block py-1.5 -my-1.5 text-sm text-footer-foreground/60 hover:text-footer-foreground transition-colors"
+                    >
+                      {guide.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             {/* Connect */}

@@ -3,43 +3,60 @@
     "key": "home",
     "path": "/",
     "crumb": "Home",
-    "title": "MEDX R&Ed | Clinical Research & Medical Education",
-    "description": "MEDX R&Ed advances clinical research education, medical exchange, and technology for global health. Join our global student-led mission."
+    "title": "Medical Exchange & Clinical Research Education | MEDX",
+    "description": "MEDX R&Ed connects medical students worldwide through exchange programs, clinical research mentorship, and free education guides. Join us today.",
+    "faq": [
+      {
+        "question": "What is MEDX R&Ed?",
+        "answer": "MEDX R&Ed is a student-led international organization that advances clinical research education and medical exchange programs for medical and health-science students across 10+ countries."
+      },
+      {
+        "question": "Who can join MEDX R&Ed?",
+        "answer": "Medical and health-science students, early-career researchers, and educators can join as workshop participants, City Representatives, Campus Ambassadors, or MEDX Minds associates."
+      },
+      {
+        "question": "Is MEDX R&Ed free to join?",
+        "answer": "Many MEDX resources, webinars, and guides are free, while structured cohorts and membership tracks may have program fees or scholarships. Check the Join page for current application tracks."
+      }
+    ]
   },
   {
     "key": "about",
     "path": "/about/",
     "crumb": "About",
-    "title": "About MedX R&ED | International NGO for Medical Education",
-    "description": "MedX R&ED is an international organization advancing clinical research education and equitable medical exchange."
+    "title": "About MEDX R&Ed | Medical Exchange and Research NGO",
+    "description": "Learn who MEDX R&Ed is, how we started, and why we advance equitable medical exchange and clinical research education across 10+ countries worldwide."
   },
   {
     "key": "team",
     "path": "/team/",
     "crumb": "Our Team",
-    "title": "Our Team | Doctors & Researchers - MedX R&ED",
-    "description": "Meet doctors, researchers & students powering MedX R&ED's global medical exchange in Pakistan, US, UK & India."
+    "title": "Our Team | Medical Exchange & Research Leaders | MEDX",
+    "description": "Meet the doctors, researchers, and student leaders behind MEDX R&Ed global medical exchange and clinical research programs across 10+ countries."
   },
   {
     "key": "research",
     "path": "/research/",
     "crumb": "Research",
-    "title": "Research Mentorship | MEDX R&Ed",
-    "description": "MEDX R&Ed research mentorship - SRMA and LTE programs, project tracking, cohort applications, and donor-supported student research."
+    "title": "Medical Research Mentorship & SRMA Programs | MEDX",
+    "description": "Join MEDX research mentorship: SRMA and LTE cohorts, project tracking, and donor-supported programs that take students from question to publication."
   },
   {
     "key": "education",
     "path": "/education/",
     "crumb": "Education",
-    "title": "Clinical Research Education | Guides - MedX R&ED",
-    "description": "Free guides on clinical research methods, definition, and global health research. Learn with MedX R&ED's education hub."
+    "title": "Clinical Research Education & Free Guides | MEDX R&Ed",
+    "description": "Free clinical research and medical exchange guides for students: study design, ethics, global health, and step-by-step research pathways. Start learning."
   },
   {
     "key": "researchCompass",
     "path": "/education/research-compass/",
     "crumb": "Research Compass",
     "title": "How to Start Medical Research | MEDX Research Compass",
-    "description": "A step-by-step research roadmap for medical and health-science students: find a question, review the literature, design a study, handle ethics, analyse data, and publish.",
+    "description": "A step-by-step research roadmap for medical students: find a question, review literature, design a study, handle ethics, analyse data, and publish.",
+    "type": "article",
+    "datePublished": "2025-06-01",
+    "dateModified": "2026-12-12",
     "image": "https://medxred.org/og-image.png",
     "faq": [
       {
@@ -64,66 +81,114 @@
     "key": "medicalExchange",
     "path": "/medical-exchange/",
     "crumb": "Medical Exchange",
-    "title": "Medical Exchange Program | MEDX R&Ed",
-    "description": "Join MEDX R&Ed's medical exchange program: global clinical rotations, mission trips, and research opportunities for medical students."
+    "title": "Medical Exchange Programs for Medical Students | MEDX",
+    "description": "Explore medical exchange programs, clinical electives, observerships, and global placements for medical students through MEDX R&Ed. Apply today.",
+    "faq": [
+      {
+        "question": "What is a medical exchange program?",
+        "answer": "A medical exchange program is a structured opportunity for a medical or health-science student to study, observe, or train at an institution in another country under supervision. Formats include clinical electives, observerships, research exchanges, bilateral school exchanges, and short mission trips."
+      },
+      {
+        "question": "Who can apply for a medical student exchange program?",
+        "answer": "Most programs require enrolment in a recognised medical or health-science program, a minimum year of study, and sometimes proof of English proficiency, immunisation, insurance, and a letter of recommendation. Licensing and visa rules vary by country, so always confirm your permitted scope of practice."
+      },
+      {
+        "question": "How much does a medical exchange cost?",
+        "answer": "Costs vary widely and may include tuition, travel, accommodation, insurance, visa fees, and daily living expenses. Some programs offer scholarships or fee waivers. Budget a contingency and confirm what is included before you accept a place."
+      },
+      {
+        "question": "Does MEDX arrange clinical electives and observerships?",
+        "answer": "MEDX R&Ed shares vetted exchange, elective, and observership opportunities through its partner network and announces application windows on its channels. Students should confirm supervision, licensing, and insurance directly with the host institution before committing."
+      }
+    ]
   },
   {
     "key": "technology",
     "path": "/technology/",
     "crumb": "Technology",
-    "title": "Our Technology | Data Platform - MedX R&ED",
-    "description": "How MedX R&ED uses technology to scale clinical research education and medical exchange."
+    "title": "Research Technology & LMS for Medical Students | MEDX",
+    "description": "See how MEDX R&Ed uses a centralized LMS, course tracking, certificates, and AI study tools to scale clinical research education. Explore the platform.",
+    "type": "website"
   },
   {
     "key": "partnerships",
     "path": "/partnerships/",
     "crumb": "Partnerships",
-    "title": "Partnerships | MEDX R&Ed Collaborations",
-    "description": "MEDX R&Ed strategic partnerships with Metasphere Global, GradMeta, SRF AKU, and NSRI BUMHS-LC - and how institutions can partner with us."
+    "title": "Medical Research Partnerships & Collaborations | MEDX",
+    "description": "MEDX R&Ed partners with Metasphere Global, GradMeta, SRF AKU, and NSRI BUMHS-LC. Learn how institutions can collaborate with our global team."
   },
   {
     "key": "medxMinds",
     "path": "/medx-minds/",
     "crumb": "MEDX Minds",
-    "title": "MedX Minds | Stories from Global Researchers",
-    "description": "Interviews and stories from our community of medical students and researchers in Pakistan, US, India and beyond."
+    "title": "MEDX Minds | Medical Student Mental Health & Wellness",
+    "description": "MEDX Minds supports medical student mental health with peer circles, wellness resources, and honest stories on burnout, resilience, and belonging."
   },
   {
     "key": "events",
     "path": "/events/",
     "crumb": "Events",
-    "title": "Events | MEDX R&Ed Conferences & Research",
-    "description": "Upcoming MEDX R&Ed events, conferences, and medical research programs. Stay updated on our latest educational events and opportunities."
+    "title": "Medical Research Events, Workshops & Conferences | MEDX",
+    "description": "Find upcoming MEDX R&Ed workshops, research weeks, conferences, and recruitment events. Stay updated and register for the next opportunity today."
   },
   {
     "key": "updates",
     "path": "/updates/",
     "crumb": "News & Updates",
-    "title": "News & Updates | MEDX R&Ed",
-    "description": "Announcements, recruitment drives, and program updates from the MEDX R&Ed community."
+    "title": "MEDX News & Updates | Global Medical Research Programs",
+    "description": "Read announcements, recruitment drives, and program updates from MEDX R&Ed global community of medical students and early-career researchers."
   },
   {
     "key": "cityReps",
     "path": "/city-reps/",
     "crumb": "City Reps & Ambassadors",
-    "title": "City Reps & Ambassadors | MEDX R&Ed",
-    "description": "Browse MEDX R&Ed's global City Representatives and Campus Ambassadors, and apply to lead in your city or campus."
+    "title": "Official City Reps & Campus Ambassadors | MEDX R&Ed",
+    "description": "Browse MEDX R&Ed City Representatives and Campus Ambassadors worldwide, and apply to lead a research community in your city or on your campus."
   },
   {
     "key": "join",
     "path": "/join/",
     "crumb": "Join",
-    "title": "Join MedX R&ED | Apply for Medical Research Programs",
-    "description": "Explore current MEDX R&Ed application tracks for medical and health-science students."
+    "title": "Join MEDX R&Ed | Medical Exchange & Research Programs",
+    "description": "Apply to MEDX R&Ed as a City Rep, Campus Ambassador, workshop participant, or MEDX Minds associate. Start your medical research journey today.",
+    "faq": [
+      {
+        "question": "Who is eligible to join MEDX R&Ed?",
+        "answer": "MEDX R&Ed is open to medical and health-science students, early-career researchers, and educators. Some tracks require current enrolment, while others welcome anyone interested in evidence-based medicine and global health."
+      },
+      {
+        "question": "What roles can I apply for?",
+        "answer": "You can apply as a City Representative, Campus Ambassador, workshop participant, or MEDX Minds associate. Each track has its own requirements and application form, listed on the Join page."
+      },
+      {
+        "question": "Are there fees or scholarships?",
+        "answer": "Many MEDX activities and webinars are free. Structured cohorts and membership tracks may carry program fees, and members can be eligible for scholarships, sponsorship, and discounts on selected programs."
+      },
+      {
+        "question": "How long does the application take?",
+        "answer": "Most application forms take only a few minutes. Review times vary by track and intake, so keep an eye on your email and MEDX channels for follow-up details."
+      }
+    ]
   },
   {
     "key": "whatIsClinicalResearch",
     "path": "/education/what-is-clinical-research/",
     "crumb": "What Is Clinical Research?",
-    "title": "What is Clinical Research? Definition & Methods (2026)",
-    "description": "Clinical research explained: definition, types, phases and methods. Free guide by MedX R&ED for students entering global health research.",
+    "title": "What Is Clinical Research? Definition, Types & Methods",
+    "description": "Clinical research explained: definition, types, phases, and methods. A free, student-friendly introduction from MEDX R&Ed with examples and FAQs.",
+    "type": "article",
+    "datePublished": "2025-06-01",
+    "dateModified": "2026-12-12",
     "brandSuffix": false,
     "faq": [
+      {
+        "question": "What is a simple definition of clinical research?",
+        "answer": "Clinical research is the systematic study of health and illness in people. It asks structured questions about prevention, diagnosis, treatment, prognosis, and quality of life, and answers them using a planned method that other researchers can check."
+      },
+      {
+        "question": "What are the main types of clinical research?",
+        "answer": "The main types are observational studies (cohort, case-control, and cross-sectional), interventional studies such as randomised controlled trials, diagnostic accuracy studies, qualitative research, and health services research."
+      },
       {
         "question": "Do I need a medical degree to take part in clinical research?",
         "answer": "No. Clinical research teams include statisticians, data managers, nurses, public health specialists, and students from many backgrounds. Medical and health-science students often start with literature review, data collection, or study coordination. What matters most is training, supervision, and a clear understanding of ethics and methods."
@@ -146,15 +211,57 @@
     "key": "medicalExchangeGuide",
     "path": "/education/medical-exchange-guide/",
     "crumb": "Medical Exchange Guide",
-    "title": "Medical Exchange Guide | MEDX R&Ed",
-    "description": "How medical exchange programs work, who is eligible, how to apply, and what to expect from global clinical rotations and electives."
+    "title": "Medical Exchange Program Guide: How to Apply | MEDX",
+    "description": "How medical exchange programs work, who is eligible, application steps, costs, and what to expect from global clinical rotations. Read the free guide.",
+    "type": "article",
+    "datePublished": "2025-06-01",
+    "dateModified": "2026-12-12",
+    "faq": [
+      {
+        "question": "Can I do a medical exchange if my school has no partner program?",
+        "answer": "Yes, but you will need to arrange it carefully. Look for institutions that accept visiting students, confirm visa and licensing requirements, and ensure your home school will recognise the experience. A formal learning agreement and a clear supervisor are essential."
+      },
+      {
+        "question": "Is an observership as valuable as a clinical elective?",
+        "answer": "They serve different purposes. Observerships are useful for exposure to a specialty or health system, while electives may offer more active learning where regulations allow. The best choice depends on your stage of training and your goals."
+      },
+      {
+        "question": "How much does a medical exchange cost?",
+        "answer": "Costs vary widely and may include tuition, travel, accommodation, insurance, visa fees, and daily living expenses. Some programs offer scholarships or fee waivers. Always budget a contingency and confirm what is included before you accept a place."
+      },
+      {
+        "question": "How do I stay safe during an exchange?",
+        "answer": "Research the destination, register with your home institution, keep emergency contacts, arrange insurance, and follow local guidance. Share your schedule with someone you trust, and report concerns to your supervisor or program coordinator promptly."
+      }
+    ]
   },
   {
     "key": "globalHealthResearch",
     "path": "/education/global-health-research/",
     "crumb": "Global Health Research",
-    "title": "Global Health Research | MEDX R&Ed",
-    "description": "Why global health research matters, how equitable international collaborations are built, and how students can contribute."
+    "title": "Global Health Research: Definition, Ethics & Careers | MEDX",
+    "description": "What global health research is, why equity matters, how collaborations are built, and how students can contribute responsibly. Read the free guide.",
+    "type": "article",
+    "datePublished": "2025-06-01",
+    "dateModified": "2026-12-12",
+    "faq": [
+      {
+        "question": "Is global health research only for doctors?",
+        "answer": "No. Teams include epidemiologists, nurses, statisticians, economists, anthropologists, engineers, and community health workers. Students from many disciplines can contribute, provided they receive appropriate supervision and training."
+      },
+      {
+        "question": "How can I tell if a global health project is ethical?",
+        "answer": "Look for local co-investigators, community consultation, local ethics review, fair pay, transparent data plans, and a clear plan for sharing results and sustaining benefits. Be cautious of projects where outsiders control everything and communities only provide data."
+      },
+      {
+        "question": "Do I need to travel to do global health research?",
+        "answer": "Not necessarily. Literature reviews, secondary data analysis, policy research, and support for local teams can be done remotely. In fact, remote contributions are often more sustainable and less extractive than short trips."
+      },
+      {
+        "question": "What skills should I build first?",
+        "answer": "Start with epidemiology, biostatistics, research ethics, and critical appraisal. Then add qualitative methods and implementation science. Practical experience with a well-mentored project is the best way to learn how these skills work together."
+      }
+    ]
   },
   {
     "key": "notFound",

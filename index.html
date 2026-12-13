@@ -33,12 +33,14 @@
     <meta property="og:image" content="https://medxred.org/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="MEDX R&amp;Ed - Clinical Research &amp; Medical Education" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="MEDX R&amp;Ed | Clinical Research &amp; Medical Education" />
     <meta name="twitter:description" content="MEDX R&amp;Ed advances clinical research education, medical exchange, and technology for global health. Join our global student-led mission." />
     <meta name="twitter:image" content="https://medxred.org/og-image.png" />
+    <meta name="twitter:image:alt" content="MEDX R&amp;Ed - Clinical Research &amp; Medical Education" />
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="/logo.png" />
@@ -61,23 +63,36 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "NGO",
+        "@type": ["NGO", "EducationalOrganization"],
         "@id": "https://medxred.org/#organization",
         "name": "MEDX R&Ed",
-        "alternateName": ["MedX R&ED", "MedX Red", "MEDX R&ED", "MEDX Research & Education", "MEDX Research and Education", "MedxRed"],
+        "alternateName": ["MedX R&ED", "MedX Red", "MEDX R&ED", "MEDX Research & Education", "MEDX Research and Education", "MedxRed", "MedxRed.org"],
         "url": "https://medxred.org/",
-        "logo": "https://medxred.org/logo.png",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://medxred.org/logo.png",
+          "width": 512,
+          "height": 512
+        },
         "image": "https://medxred.org/og-image.png",
-        "description": "International organization advancing clinical research education and medical exchange programs.",
+        "description": "Student-led international organization advancing clinical research education, medical exchange programs, and equitable global health training.",
+        "slogan": "Together we turn Curiosity, into Discovery",
         "foundingDate": "2024",
+        "foundingLocation": { "@type": "Place", "name": "Pakistan" },
         "email": "connect@medx.org",
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "contactType": "general inquiries",
+          "email": "connect@medx.org",
+          "availableLanguage": ["English"]
+        },
         "areaServed": [
           { "@type": "Country", "name": "Pakistan" },
           { "@type": "Country", "name": "United States" },
           { "@type": "Country", "name": "India" },
           { "@type": "Country", "name": "United Kingdom" }
         ],
-        "knowsAbout": ["Clinical Research", "Medical Education", "Global Health", "Medical Exchange"],
+        "knowsAbout": ["Clinical Research", "Medical Education", "Global Health", "Medical Exchange", "Medical Student Exchange Programs"],
         "sameAs": [
           "https://www.linkedin.com/company/medx-medical-exchange-research-and-education",
           "https://www.instagram.com/medx_research_education/",

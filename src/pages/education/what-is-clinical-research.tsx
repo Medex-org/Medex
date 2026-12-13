@@ -25,6 +25,30 @@ export default function WhatIsClinicalResearch() {
           ],
         },
         {
+          heading: "Types of clinical research studies",
+          paragraphs: [
+            "Clinical research is an umbrella term, and the study design must match the question. Observational studies watch what happens without assigning an intervention. A cohort study follows a group over time to see who develops an outcome, a case-control study compares people with a condition to similar people without it, and a cross-sectional study measures a population at a single point. These designs are efficient for studying risk factors, prognosis, and disease patterns, but they are vulnerable to confounding and cannot by themselves prove causation.",
+            "Interventional studies assign an exposure, most famously in a randomised controlled trial (RCT). Randomisation balances known and unknown differences between groups, and blinding reduces bias from expectations. Not every question can or should be tested this way; for rare outcomes or long time horizons, observational evidence may be the only feasible option, and it must be interpreted with appropriate caution.",
+            "Other important categories include diagnostic accuracy studies, which ask how well a test identifies disease; qualitative research, which explores experiences, beliefs, and care processes; and health services or implementation research, which studies how interventions work in real-world systems. A good researcher chooses the design that can answer the question with the least bias and the most feasible use of resources.",
+          ],
+        },
+        {
+          heading: "Clinical trial phases explained",
+          paragraphs: [
+            "When people hear clinical research, they often picture a clinical trial. Trials generally move through phases. Phase 0 studies use very small doses in a few participants to learn how a drug behaves in the body. Phase I studies focus on safety and dosing in a small group, often including healthy volunteers or patients depending on the treatment. Phase II studies begin to assess effectiveness and side effects in a larger group with the condition of interest.",
+            "Phase III trials are the large, often randomised studies that compare a new intervention with standard care or placebo. These trials generate much of the evidence used for regulatory approval. Phase IV studies take place after a treatment is approved, monitoring long-term safety and effectiveness in broader populations. Each phase answers a different question, and a treatment that looks promising early can still fail later.",
+            "Understanding phases helps students read news about medical breakthroughs more critically. A headline about a small Phase I trial is not the same as proof that a treatment works. Researchers should describe the phase, the population, and the outcomes measured so that readers can judge how much confidence the result deserves.",
+          ],
+        },
+        {
+          heading: "How to read a clinical research paper",
+          paragraphs: [
+            "Critical appraisal is a core research skill. Start with the research question and the study design: do they match, and is the population relevant to the claim? Then examine how participants were selected, whether groups were comparable, and how outcomes were defined. Look for the primary outcome, the sample size, and whether the analysis followed the pre-specified plan. A paper that switches outcomes or highlights only favourable subgroups deserves extra scrutiny.",
+            "Check the results for effect size and precision, not just statistical significance. A small p-value in a tiny study may reflect chance or an unimportant difference. Confidence intervals show the range of plausible effects and are often more informative than a binary significant or not significant label. Consider harms, missing data, and whether the follow-up was long enough to detect the outcomes that matter.",
+            "Finally, ask whether the conclusions follow from the data and how the findings fit with other evidence. One study is rarely definitive. Systematic reviews and meta-analyses synthesise multiple studies, but they are only as good as the studies they include. Learning to read papers this way turns students from passive consumers of research into careful contributors.",
+          ],
+        },
+        {
           heading: "Why clinical research matters",
           paragraphs: [
             "Clinical research is the reason medicine can distinguish effective treatments from plausible ones. Many practices that once seemed obvious were later shown to be ineffective or harmful when tested rigorously. Conversely, careful trials have turned uncertain ideas into standard care for infections, cancer, cardiovascular disease, and countless other conditions. Research also identifies rare side effects that may not appear until a treatment is used in thousands of people.",
@@ -58,6 +82,16 @@ export default function WhatIsClinicalResearch() {
         },
       ]}
       faqs={[
+        {
+          question: "What is a simple definition of clinical research?",
+          answer:
+            "Clinical research is the systematic study of health and illness in people. It asks structured questions about prevention, diagnosis, treatment, prognosis, and quality of life, and answers them using a planned method that other researchers can check.",
+        },
+        {
+          question: "What are the main types of clinical research?",
+          answer:
+            "The main types are observational studies (cohort, case-control, and cross-sectional), interventional studies such as randomised controlled trials, diagnostic accuracy studies, qualitative research, and health services research.",
+        },
         {
           question: "Do I need a medical degree to take part in clinical research?",
           answer:

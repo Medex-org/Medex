@@ -149,8 +149,44 @@ function faqSchema(entry) {
   };
 }
 
+function articleSchema(entry) {
+  if (entry.type !== "article") return null;
+  const article = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: entry.title,
+    description: entry.description,
+    image: {
+      "@type": "ImageObject",
+      url: entry.image ?? DEFAULT_IMAGE,
+      width: 1200,
+      height: 630,
+    },
+    inLanguage: "en",
+    mainEntityOfPage: { "@type": "WebPage", "@id": routeUrl(entry.path) },
+    author: { "@type": "Organization", name: SITE_NAME, url: `${SITE_URL}/` },
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/logo.png`, width: 512, height: 512 },
+    },
+  };
+  if (entry.datePublished) article.datePublished = entry.datePublished;
+  if (entry.dateModified) article.dateModified = entry.dateModified;
+  return article;
+}
+
+function ogType(entry) {
+  return entry.type === "article" ? "article" : "website";
+}
+
 function jsonLd(entry) {
-  const nodes = [breadcrumbSchema(entry), faqSchema(entry)].filter(Boolean);
+  const nodes = [
+    breadcrumbSchema(entry),
+    faqSchema(entry),
+    articleSchema(entry),
+  ].filter(Boolean);
   if (nodes.length === 0) nodes.push(websiteSchema());
 
   const schema =
@@ -182,6 +218,11 @@ function stampHtml(template, entry) {
   );
   html = replaceTag(html, /(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`);
   html = replaceTag(html, /(<meta property="og:url" content=")[^"]*(")/, `$1${url}$2`);
+  html = replaceTag(
+    html,
+    /(<meta property="og:type" content=")[^"]*(")/,
+    `$1${ogType(entry)}$2`,
+  );
   html = replaceTag(html, /(<meta property="og:title" content=")[^"]*(")/, `$1${title}$2`);
   html = replaceTag(
     html,
@@ -189,7 +230,9 @@ function stampHtml(template, entry) {
     `$1${description}$2`,
   );
   const image = escapeHtml(entry.image ?? DEFAULT_IMAGE);
+  const imageAlt = escapeHtml(`${SITE_NAME} - ${entry.crumb ?? "Clinical Research & Medical Education"}`);
   html = replaceTag(html, /(<meta property="og:image" content=")[^"]*(")/, `$1${image}$2`);
+  html = replaceTag(html, /(<meta property="og:image:alt" content=")[^"]*(")/, `$1${imageAlt}$2`);
   html = replaceTag(html, /(<meta name="twitter:title" content=")[^"]*(")/, `$1${title}$2`);
   html = replaceTag(
     html,
@@ -197,6 +240,7 @@ function stampHtml(template, entry) {
     `$1${description}$2`,
   );
   html = replaceTag(html, /(<meta name="twitter:image" content=")[^"]*(")/, `$1${image}$2`);
+  html = replaceTag(html, /(<meta name="twitter:image:alt" content=")[^"]*(")/, `$1${imageAlt}$2`);
   html = replaceTag(html, /<!-- SEO_JSON_LD -->/, jsonLd(entry));
   return html;
 }
@@ -228,13 +272,44 @@ function writeSitemap(routes) {
   writeFileSync(path.join(DIST_DIR, "sitemap.xml"), xml);
 }
 
-function write404(template) {
+function write404(template, entry) {
   let html = template;
+  const title = escapeHtml(entry.title);
+  const description = escapeHtml(entry.description);
+  html = replaceTag(html, /<title>[^<]*<\/title>/, `<title>${title}</title>`);
+  html = replaceTag(
+    html,
+    /(<meta name="description" content=")[^"]*(")/,
+    `$1${description}$2`,
+  );
+  html = replaceTag(
+    html,
+    /(<meta property="og:title" content=")[^"]*(")/,
+    `$1${title}$2`,
+  );
+  html = replaceTag(
+    html,
+    /(<meta property="og:description" content=")[^"]*(")/,
+    `$1${description}$2`,
+  );
+  html = replaceTag(
+    html,
+    /(<meta name="twitter:title" content=")[^"]*(")/,
+    `$1${title}$2`,
+  );
+  html = replaceTag(
+    html,
+    /(<meta name="twitter:description" content=")[^"]*(")/,
+    `$1${description}$2`,
+  );
   html = replaceTag(
     html,
     /(<meta name="robots" content=")[^"]*(")/,
     "$1noindex, follow$2",
   );
+  // A soft-404 must not canonicalise to (or claim to be) the homepage.
+  html = html.replace(/\s*<link rel="canonical"[^>]*>/g, "");
+  html = html.replace(/\s*<meta property="og:url"[^>]*>/g, "");
   html = replaceTag(html, /<!-- SEO_JSON_LD -->/, "");
   writeFileSync(path.join(DIST_DIR, "404.html"), html);
 }
@@ -260,7 +335,12 @@ function main() {
   }
 
   writeSitemap(routes);
-  write404(template);
+  const notFound =
+    routes.find((entry) => entry.key === "notFound") ?? {
+      title: "404 - Page Not Found",
+      description: "The page you are looking for does not exist in the MEDX R&Ed archives.",
+    };
+  write404(template, notFound);
 
   console.log(
     `generate-static-meta: stamped ${written} route(s), sitemap.xml, and 404.html.`,

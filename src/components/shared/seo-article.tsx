@@ -22,7 +22,13 @@ interface RelatedLink {
 }
 
 interface SeoArticleProps {
-  seo: { title: string; description: string; brandSuffix?: boolean };
+  seo: {
+    title: string;
+    description: string;
+    image?: string;
+    brandSuffix?: boolean;
+    type?: "article" | "website";
+  };
   title: string;
   intro: string;
   sections: Section[];
