@@ -2,7 +2,7 @@ import { Layout } from "@/components/layout";
 import { PageMeta } from "@/components/ui/page-meta";
 import { SEO } from "@/data/seo";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/animations";
-import { ArrowRight, Mic } from "lucide-react";
+import { ArrowRight, Calendar, Clock, Mic, Monitor } from "lucide-react";
 import { Link } from "wouter";
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from "@/components/ui/carousel";
 import { LightboxImage } from "@/components/shared/lightbox-image";
@@ -14,6 +14,7 @@ import { PARTNERS } from "@/data/partners";
 import { departmentIcon } from "@/data/department-icons";
 import { RESEARCH_PROJECTS } from "@/data/research-projects";
 import { LINKS, BRAND } from "@/config/links";
+import { events as MEDX_EVENTS, getNextUpcomingEvent } from "@/lib/data";
 import { useSiteContent } from "@/hooks/use-site-content";
 
 const JOIN_ROLES = [
@@ -25,6 +26,7 @@ const JOIN_ROLES = [
 
 export default function Home() {
   const { achievements, departments, eventBanners, newsHighlights, webinars, partners } = useSiteContent();
+  const featuredEvent = getNextUpcomingEvent(MEDX_EVENTS);
 
   return (
     <Layout>
@@ -74,6 +76,81 @@ export default function Home() {
           </Link>
         </div>
       </section>
+
+      {featuredEvent ? (
+        <section className="border-b-[1px] border-border bg-background py-20 px-4 sm:px-6">
+          <div className="max-w-6xl mx-auto">
+            <FadeIn className="mb-10">
+              <p className="font-mono text-xs uppercase tracking-widest text-secondary mb-4">Featured</p>
+              <h2 className="text-3xl md:text-4xl font-semibold text-primary mb-4">Upcoming Event</h2>
+              <div className="section-rule" />
+            </FadeIn>
+
+            <FadeIn>
+              <div className="grid grid-cols-1 md:grid-cols-2 border-[1px] border-border bg-card overflow-hidden">
+                <div className="bg-muted border-b-[1px] md:border-b-0 md:border-r-[1px] border-border">
+                  <img
+                    src={featuredEvent.image.startsWith("/") ? `${import.meta.env.BASE_URL.replace(/\/$/, "")}${featuredEvent.image}` : featuredEvent.image}
+                    alt={`${featuredEvent.title} webinar flyer`}
+                    className="w-full h-full object-contain"
+                    loading="lazy"
+                  />
+                </div>
+
+                <div className="p-8 md:p-10 flex flex-col justify-center">
+                  <span className="inline-block w-fit px-3 py-1 border-[1px] border-accent/30 text-accent text-[10px] uppercase tracking-widest font-mono mb-5">
+                    {featuredEvent.displayDate}
+                  </span>
+                  <p className="font-mono text-xs uppercase tracking-widest text-secondary mb-3">{featuredEvent.format}</p>
+                  <h3 className="text-3xl md:text-4xl font-semibold text-primary mb-3">{featuredEvent.title}</h3>
+                  <p className="font-sans text-lg text-secondary leading-relaxed mb-6">{featuredEvent.subtitle}</p>
+
+                  <div className="space-y-3 mb-6">
+                    <p className="font-sans text-base text-primary">
+                      <span className="font-semibold">{featuredEvent.speaker}</span>
+                    </p>
+                    <p className="font-sans text-sm text-muted-foreground leading-relaxed">{featuredEvent.speakerTitle}</p>
+                    <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1">
+                      <span className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-secondary">
+                        <Calendar size={14} className="text-accent" aria-hidden="true" />
+                        {featuredEvent.displayDate}
+                      </span>
+                      <span className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-secondary">
+                        <Clock size={14} className="text-accent" aria-hidden="true" />
+                        {featuredEvent.time}
+                      </span>
+                      <span className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-secondary">
+                        <Monitor size={14} className="text-accent" aria-hidden="true" />
+                        {featuredEvent.format}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className="font-sans text-base text-muted-foreground leading-relaxed mb-8">{featuredEvent.description}</p>
+
+                  <div className="flex flex-col sm:flex-row gap-4">
+                    <a
+                      href={featuredEvent.registrationUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-8 py-4 bg-accent text-accent-foreground font-semibold tracking-widest uppercase text-sm hover:bg-accent/90 transition-colors flex items-center justify-center gap-2 group"
+                    >
+                      Register Now{" "}
+                      <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" aria-hidden="true" />
+                    </a>
+                    <Link
+                      href="/events/"
+                      className="px-8 py-4 border-[1px] border-primary text-primary font-semibold tracking-widest uppercase text-sm hover:bg-primary/5 transition-colors text-center"
+                    >
+                      View All Events
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </FadeIn>
+          </div>
+        </section>
+      ) : null}
 
       {/* ── What is MEDX R&Ed (SEO intro) ────────────────────────────── */}
       <section className="border-b-[1px] border-border py-20 px-4 sm:px-6">

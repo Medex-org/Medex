@@ -2,6 +2,7 @@ import { LINKS } from "@/config/links";
 import { DEPARTMENTS } from "@/data/departments";
 import { DEPARTMENT_ICON_KEYS } from "@/data/department-icons";
 import { REGIONAL_LEADERSHIP } from "@/data/regional-leadership";
+import { events as MEDX_EVENTS } from "@/lib/data";
 import { mediaUrl } from "@/lib/media-url";
 
 export interface SiteAchievement {
@@ -188,7 +189,26 @@ export const FALLBACK_COURSES: SiteCourse[] = [
   { id: "spss", title: "SPSS for Medical Research", category: "Technology", description: "A practical introduction to SPSS data analysis.", registrationUrl: LINKS.membershipForm },
 ];
 
+const withBase = (path: string): string =>
+  path.startsWith("/") ? `${import.meta.env.BASE_URL.replace(/\/$/, "")}${path}` : path;
+
+const FEATURED_MEDX_EVENTS: SiteEvent[] = MEDX_EVENTS.map((event) => ({
+  id: event.id,
+  name: event.title,
+  type: "Webinar",
+  status: "Upcoming",
+  date: `${event.displayDate} · ${event.time}`,
+  startDate: event.date,
+  endDate: event.date,
+  desc: `${event.subtitle}. ${event.description}`,
+  location: event.format,
+  image: withBase(event.image),
+  link: event.registrationUrl,
+  linkLabel: "Register Now",
+}));
+
 export const FALLBACK_EVENTS: SiteEvent[] = [
+  ...FEATURED_MEDX_EVENTS,
   { id: "ash", name: "ASH Annual Meeting", type: "Conference", status: "Upcoming", date: "TBA - Dec 2026", desc: "MEDX R&Ed is preparing participants for the American Society of Hematology Annual Meeting - one of the premier global conferences in blood disorders research. Apply for mentorship and abstract preparation support.", image: null, link: LINKS.membershipForm, linkLabel: "Apply for Mentorship" },
   { id: "svin", name: "SVIN Annual Meeting", type: "Conference", status: "Upcoming", date: "TBA", desc: "Society of Vascular and Interventional Neurology Annual Meeting. MEDX is coordinating participation and abstract submissions for students.", image: null, link: LINKS.membershipForm, linkLabel: "Express Interest" },
   { id: "research-week-event", name: "MEDX × NSRI Complete Research Week", type: "Workshop", status: "Ongoing", date: "July 20–26, 2026 · 10PM PKT", desc: "6-day intensive online research program in collaboration with NSRI BUMHS-LC. Covering Cross-Sectional Studies, SPSS Data Analysis, Manuscript Writing, and more. Mentors: Dr. Rida Noor & Abdul Moiz.", image: mediaUrl("nsri-and-medx-announces-complete-research-week.webp"), link: "https://docs.google.com/forms/d/e/1FAIpQLSfCvfQnpyB96EkLhmeIVv8JZl3VOeSBSQITBiBNa3R5FydsBQ/viewform", linkLabel: "View Program" },
