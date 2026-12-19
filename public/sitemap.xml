@@ -2,86 +2,103 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://medxred.org/</loc>
+    <lastmod>2026-12-15T00:51:00.180Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://medxred.org/about/</loc>
+    <lastmod>2026-12-15T00:51:00.180Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://medxred.org/team/</loc>
+    <lastmod>2026-12-15T00:51:00.180Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://medxred.org/research/</loc>
+    <lastmod>2026-12-15T00:51:00.180Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://medxred.org/education/</loc>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-15T00:51:00.180Z</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://medxred.org/education/research-compass/</loc>
+    <lastmod>2026-12-12</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://medxred.org/medical-exchange/</loc>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-15T00:51:00.180Z</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://medxred.org/technology/</loc>
+    <lastmod>2026-12-15T00:51:00.180Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://medxred.org/partnerships/</loc>
+    <lastmod>2026-12-15T00:51:00.180Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://medxred.org/medx-minds/</loc>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-15T00:51:00.180Z</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://medxred.org/events/</loc>
+    <lastmod>2026-12-15T00:51:00.180Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://medxred.org/updates/</loc>
+    <lastmod>2026-12-15T00:51:00.180Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://medxred.org/city-reps/</loc>
+    <lastmod>2026-12-15T00:51:00.180Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://medxred.org/join/</loc>
+    <lastmod>2026-12-15T00:51:00.180Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://medxred.org/education/what-is-clinical-research/</loc>
+    <lastmod>2026-12-12</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://medxred.org/education/medical-exchange-guide/</loc>
+    <lastmod>2026-12-12</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://medxred.org/education/global-health-research/</loc>
+    <lastmod>2026-12-12</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

@@ -6,6 +6,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { Spinner } from '@/components/ui/spinner';
 import { AuthProvider } from '@/admin/auth/AuthProvider';
 import { RequireAuth } from '@/admin/auth/RequireAuth';
+import { RequireUserAuth } from '@/admin/auth/RequireUserAuth';
 import { useSiteContent } from '@/hooks/use-site-content';
 
 const Home = lazy(() => import('@/pages/home'));
@@ -28,6 +29,10 @@ const CityReps = lazy(() => import('@/pages/city-reps'));
 const Join = lazy(() => import('@/pages/join'));
 const AdminDashboard = lazy(() => import('@/admin/AdminDashboard'));
 const AdminLogin = lazy(() => import('@/admin/auth/Login'));
+const AuthPage = lazy(() => import('@/pages/auth-page'));
+const UserDashboard = lazy(() => import('@/pages/user-dashboard'));
+const EventDetail = lazy(() => import('@/pages/event-detail'));
+const MembershipApply = lazy(() => import('@/pages/membership-apply'));
 const NotFound = lazy(() => import('@/pages/not-found'));
 
 const queryClient = new QueryClient();
@@ -64,9 +69,18 @@ function Router() {
         <Route path="/partnerships"><ActiveDepartment slug="partnerships" Component={DeptPartnerships} /></Route>
         <Route path="/medx-minds"><ActiveDepartment slug="medx-minds" Component={MedxMinds} /></Route>
         <Route path="/events" component={Events} />
+        <Route path="/events/:slug" component={EventDetail} />
         <Route path="/updates" component={Updates} />
         <Route path="/city-reps" component={CityReps} />
         <Route path="/join" component={Join} />
+        <Route path="/membership" component={MembershipApply} />
+        <Route path="/login">{() => <AuthPage mode="login" />}</Route>
+        <Route path="/signup">{() => <AuthPage mode="signup" />}</Route>
+        <Route path="/dashboard">
+          <RequireUserAuth>
+            <UserDashboard />
+          </RequireUserAuth>
+        </Route>
         <Route path="/admin/login" component={AdminLogin} />
         <Route path="/admin">
           <RequireAuth>

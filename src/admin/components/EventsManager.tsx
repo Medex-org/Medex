@@ -1,31 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, LocateFixed, MapPin, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { CalendarDays, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import type {
-  AdminActionRequest,
-  EventInput,
-  EventItem,
-  EventLocationType,
-} from "../admin-types";
-import { EVENT_CATEGORIES, TIMEZONES } from "../demo-data";
+import type { AdminActionRequest, EventInput, EventItem } from "../admin-types";
+import { EVENT_CATEGORIES } from "../demo-data";
 import { useAdminStore } from "../use-admin-store";
 import { formatDemoDate, isHttpUrl } from "../admin-utils";
 import { AdminPageHeader } from "./AdminPageHeader";
@@ -35,781 +17,119 @@ import { AdminFormDialog } from "./AdminFormDialog";
 import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
 import { AdminEmptyState } from "./AdminEmptyState";
 import { DemoMediaPicker } from "./DemoMediaPicker";
-import { extractCoordinates, mapUrlForLocation, stripCoordinates, withCoordinates } from "@/lib/geo";
 
-const LOCATION_TYPES: EventLocationType[] = ["Virtual", "In person", "Hybrid"];
-
+function slugify(value: string) {
+  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+}
 function emptyEvent(): EventInput {
-  return {
-    title: "",
-    category: "",
-    date: "",
-    endDate: "",
-    time: "",
-    timezone: "PKT",
-    locationType: "Virtual",
-    location: "",
-    description: "",
-    status: "published",
-    registrationUrl: "",
-    imageId: null,
-  };
+  return { title:"", slug:"", category:"", date:"", endDate:"", time:"", timezone:"PKT (UTC+5)", locationType:"Virtual", location:"", description:"", status:"draft", registrationUrl:"", imageId:null, speakerName:"", speakerTitle:"", format:"Online", eventType:"Webinar", registrationOpen:false, priceAmount:null, currency:"PKR", paymentEnabled:false, memberPriceAmount:null, memberFree:false, whoCanRegister:"everyone", registrationDeadline:"", seatLimit:null, certificateEnabled:false, recordingEnabled:false, joinLink:"", paymentInstructions:"", recordingUrl:"" };
 }
+const num = (v: string) => v.trim() === "" ? null : Number(v);
 
-function displayLocation(event: EventItem): string {
-  const location = stripCoordinates(event.location);
-  if (location) return location;
-  if (extractCoordinates(event.location)) return "Pinned location";
-  return event.locationType === "Virtual" ? "Online" : "—";
-}
-
-export function EventsManager({
-  request,
-  clearRequest,
-}: {
-  request?: AdminActionRequest;
-  clearRequest: () => void;
-}) {
-  const {
-    events,
-    media,
-    createEvent,
-    updateEvent,
-    deleteEvent,
-    toggleEventStatus,
-  } = useAdminStore();
+export function EventsManager({ request, clearRequest }: { request?: AdminActionRequest; clearRequest: () => void; }) {
+  const { events, media, createEvent, updateEvent, deleteEvent, toggleEventStatus } = useAdminStore();
   const { toast } = useToast();
-
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [categoryFilter, setCategoryFilter] = useState("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<EventInput>(emptyEvent);
+  const [form, setForm] = useState<EventInput>(emptyEvent());
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [deleteTarget, setDeleteTarget] = useState<EventItem | null>(null);
-  const [locating, setLocating] = useState(false);
 
-  const formCoordinates = extractCoordinates(form.location);
-  const formMapUrl = mapUrlForLocation(form.location);
-
-  const captureLocation = () => {
-    if (!navigator.geolocation) {
-      toast({
-        title: "Location not available",
-        description: "This browser does not support geolocation.",
-        variant: "destructive",
-      });
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const latitude = Number(position.coords.latitude.toFixed(6));
-        const longitude = Number(position.coords.longitude.toFixed(6));
-        setForm((current) => ({
-          ...current,
-          location: withCoordinates(current.location, latitude, longitude),
-        }));
-        setLocating(false);
-        toast({
-          title: "Location captured",
-          description: "Coordinates were added to the event location.",
-        });
-      },
-      (error) => {
-        setLocating(false);
-        toast({
-          title: "Could not get location",
-          description: error.message,
-          variant: "destructive",
-        });
-      },
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
-  };
-
-  const openCreate = () => {
-    setEditingId(null);
-    setForm(emptyEvent());
-    setErrors({});
-    setDialogOpen(true);
-  };
-
-  const openEdit = (event: EventItem) => {
-    setEditingId(event.id);
-    setForm({
-      title: event.title,
-      category: event.category,
-      date: event.date,
-      endDate: event.endDate,
-      time: event.time,
-      timezone: event.timezone,
-      locationType: event.locationType,
-      location: event.location,
-      description: event.description,
-      status: event.status,
-      registrationUrl: event.registrationUrl,
-      imageId: event.imageId,
-    });
-    setErrors({});
-    setDialogOpen(true);
-  };
-
-  useEffect(() => {
-    if (!request || request.section !== "events") return;
-    if (request.kind === "edit" && request.id) {
-      const event = events.find((item) => item.id === request.id);
-      if (event) openEdit(event);
-    } else {
-      openCreate();
-    }
-    clearRequest();
-  }, [request?.nonce]);
+  const openCreate = () => { setEditingId(null); setForm(emptyEvent()); setErrors({}); setDialogOpen(true); };
+  const openEdit = (event: EventItem) => { setEditingId(event.id); setForm({ ...event, registrationDeadline: event.registrationDeadline ? event.registrationDeadline.slice(0,16) : "" }); setErrors({}); setDialogOpen(true); };
+  useEffect(() => { if (!request || request.section !== "events") return; if (request.kind === "edit" && request.id) { const e = events.find((x)=>x.id===request.id); if (e) openEdit(e); } else openCreate(); clearRequest(); }, [request?.nonce]);
 
   const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return events
-      .filter((event) => {
-        const matchesQuery =
-          !query ||
-          event.title.toLowerCase().includes(query) ||
-          event.description.toLowerCase().includes(query) ||
-          event.category.toLowerCase().includes(query) ||
-          event.location.toLowerCase().includes(query);
-        const matchesStatus =
-          statusFilter === "all" || event.status === statusFilter;
-        const matchesCategory =
-          categoryFilter === "all" || event.category === categoryFilter;
-        return matchesQuery && matchesStatus && matchesCategory;
-      })
-      .sort((a, b) => a.date.localeCompare(b.date));
-  }, [events, search, statusFilter, categoryFilter]);
+    const q = search.trim().toLowerCase();
+    return events.filter((e) => !q || e.title.toLowerCase().includes(q) || e.slug.toLowerCase().includes(q)).sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999"));
+  }, [events, search]);
 
   const validate = () => {
-    const next: Record<string, string> = {};
-    if (!form.title.trim()) next.title = "An event title is required.";
-    if (!form.category) next.category = "Select a category.";
-    if (!form.date) next.date = "Choose an event date.";
-    if (form.endDate && form.date && form.endDate < form.date)
-      next.endDate = "End date cannot be before the start date.";
-    if (!form.time) next.time = "Choose a start time.";
-    if (form.locationType !== "Virtual" && !form.location.trim())
-      next.location = "Add a venue or location.";
-    if (!form.description.trim())
-      next.description = "Add a short event description.";
-    if (!isHttpUrl(form.registrationUrl))
-      next.registrationUrl = "Enter a full http(s) URL, or leave this empty.";
-    setErrors(next);
-    return Object.keys(next).length === 0;
+    const next: Record<string,string> = {};
+    if (!form.title.trim()) next.title = "Title is required.";
+    if (!form.slug.trim()) next.slug = "Slug is required.";
+    if (!form.description.trim()) next.description = "Description is required.";
+    if (form.registrationUrl && !isHttpUrl(form.registrationUrl)) next.registrationUrl = "Use a full http(s) URL or leave empty.";
+    if (form.paymentEnabled && (form.priceAmount == null || Number.isNaN(form.priceAmount))) next.priceAmount = "Set a price or disable payment.";
+    setErrors(next); return Object.keys(next).length === 0;
   };
 
   const submit = async () => {
     if (!validate()) return;
     try {
-      if (editingId) {
-        await updateEvent(editingId, form);
-        toast({
-          title: "Event saved",
-          description: "Changes saved to Supabase.",
-        });
-      } else {
-        await createEvent(form);
-        toast({
-          title: "Event created",
-          description: "Saved to Supabase.",
-        });
-      }
+      const payload = { ...form, slug: slugify(form.slug || form.title) };
+      if (editingId) { await updateEvent(editingId, payload); toast({ title: "Event saved" }); }
+      else { await createEvent(payload); toast({ title: "Event created" }); }
       setDialogOpen(false);
-    } catch (error) {
-      toast({
-        title: "Could not save event",
-        description: error instanceof Error ? error.message : "Unknown error.",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const toggleStatus = async (event: EventItem) => {
-    try {
-      await toggleEventStatus(event.id);
-      toast({
-        title:
-          event.status === "published"
-            ? "Moved to draft"
-            : "Marked published",
-        description:
-          "Status updated on the public site.",
-      });
-    } catch (error) {
-      toast({
-        title: "Could not update status",
-        description: error instanceof Error ? error.message : "Unknown error.",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const confirmDelete = async () => {
-    if (!deleteTarget) return;
-    try {
-      await deleteEvent(deleteTarget.id);
-      toast({
-        title: "Event deleted",
-        description: "Deleted from Supabase.",
-      });
-      setDeleteTarget(null);
-    } catch (error) {
-      toast({
-        title: "Could not delete event",
-        description: error instanceof Error ? error.message : "Unknown error.",
-        variant: "destructive",
-      });
-    }
+    } catch (error) { toast({ title: "Could not save event", description: error instanceof Error ? error.message : "Unknown error.", variant: "destructive" }); }
   };
 
   return (
     <>
-      <AdminPageHeader
-        eyebrow="Content"
-        title="Events"
-        description="Search, create, and edit events published to the public events page."
-        action={
-          <Button
-            onClick={openCreate}
-            className="bg-accent text-accent-foreground hover:bg-accent/90"
-          >
-            <Plus size={16} aria-hidden="true" /> Create event
-          </Button>
-        }
-      />
-
-      <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-3 mb-6">
-        <div className="relative">
-          <Search
-            size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-            aria-hidden="true"
-          />
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search events by title, category, or location"
-            aria-label="Search events"
-            className="pl-9 bg-card"
-          />
-        </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger aria-label="Filter events by status" className="bg-card sm:w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            <SelectItem value="published">Published</SelectItem>
-            <SelectItem value="draft">Draft</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger aria-label="Filter events by category" className="bg-card sm:w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All categories</SelectItem>
-            {EVENT_CATEGORIES.map((category) => (
-              <SelectItem key={category} value={category}>
-                {category}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <AdminPageHeader eyebrow="Content" title="Events" description="Create/edit events. Join link and payment instructions are private (approved users/admin only)." action={<Button onClick={openCreate} className="bg-accent text-accent-foreground hover:bg-accent/90"><Plus size={16} /> Create event</Button>} />
+      <div className="mb-6 relative">
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+        <Input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Search events by title or slug" className="pl-9 bg-card" />
       </div>
-
-      {filtered.length === 0 ? (
-        <AdminEmptyState
-          icon={<CalendarDays size={28} strokeWidth={1.2} />}
-          title="No events match these filters"
-          description="Try a different search term or clear the status and category filters."
-          action={
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSearch("");
-                setStatusFilter("all");
-                setCategoryFilter("all");
-              }}
-            >
-              Clear filters
-            </Button>
-          }
-        />
-      ) : (
-        <>
-          <div className="hidden md:block border-[1px] border-border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Event</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Date &amp; time</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+      {filtered.length === 0 ? <AdminEmptyState icon={<CalendarDays size={28} strokeWidth={1.2} />} title="No events" description="Create an event." action={<Button variant="outline" onClick={openCreate}>Create event</Button>} /> : (
+        <div className="border-[1px] border-border bg-card overflow-x-auto">
+          <Table>
+            <TableHeader><TableRow><TableHead>Event</TableHead><TableHead>Date</TableHead><TableHead>Status</TableHead><TableHead>Registration</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {filtered.map((event) => (
+                <TableRow key={event.id}>
+                  <TableCell><p className="font-medium">{event.title}</p><p className="text-xs text-muted-foreground">/{event.slug}</p></TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{formatDemoDate(event.date)}{event.time ? ` · ${event.time}` : ""}</TableCell>
+                  <TableCell><ContentStatusBadge status={event.status} /></TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{event.registrationOpen ? "Open" : "Closed"}{event.paymentEnabled ? " · Paid" : " · No payment"}</TableCell>
+                  <TableCell className="text-right">
+                    <div className="inline-flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => openEdit(event)}><Pencil size={14} /></Button>
+                      <Button size="sm" variant="outline" onClick={async ()=>{ try{ await toggleEventStatus(event.id);} catch(e:any){ toast({title:"Error",description:e.message,variant:"destructive"});} }}>{event.status==="published"?"Unpublish":"Publish"}</Button>
+                      <Button size="sm" variant="outline" onClick={() => setDeleteTarget(event)}><Trash2 size={14} /></Button>
+                    </div>
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((event) => (
-                  <TableRow key={event.id}>
-                    <TableCell className="max-w-[20rem]">
-                      <p className="font-medium text-sm">{event.title}</p>
-                      <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
-                        {event.description}
-                      </p>
-                    </TableCell>
-                    <TableCell className="text-xs text-secondary whitespace-nowrap">
-                      {event.category}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs whitespace-nowrap">
-                      {formatDemoDate(event.date)}
-                      {event.endDate ? ` – ${formatDemoDate(event.endDate)}` : ""}
-                      <br />
-                      <span className="text-muted-foreground">
-                        {event.time} {event.timezone}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-xs max-w-[12rem]">
-                      <span className="block text-muted-foreground">
-                        {event.locationType}
-                      </span>
-                      <span className="line-clamp-1">{displayLocation(event)}</span>
-                      {mapUrlForLocation(event.location) ? (
-                        <a
-                          href={mapUrlForLocation(event.location) ?? "#"}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-accent hover:opacity-70"
-                        >
-                          <MapPin size={11} aria-hidden="true" /> Map
-                        </a>
-                      ) : null}
-                    </TableCell>
-                    <TableCell>
-                      <ContentStatusBadge status={event.status} />
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => toggleStatus(event)}
-                        >
-                          {event.status === "published" ? "Unpublish" : "Publish"}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => openEdit(event)}
-                          aria-label={`Edit ${event.title}`}
-                        >
-                          <Pencil size={15} />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setDeleteTarget(event)}
-                          aria-label={`Delete ${event.title}`}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 size={15} />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-
-          <div className="md:hidden space-y-3">
-            {filtered.map((event) => (
-              <div
-                key={event.id}
-                className="border-[1px] border-border bg-card p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-medium text-sm">{event.title}</p>
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-secondary mt-1">
-                      {event.category}
-                    </p>
-                  </div>
-                  <ContentStatusBadge status={event.status} />
-                </div>
-                <p className="text-xs text-muted-foreground line-clamp-2 mt-2">
-                  {event.description}
-                </p>
-                <p className="font-mono text-[10px] text-muted-foreground mt-2">
-                  {formatDemoDate(event.date)}
-                  {event.endDate ? ` – ${formatDemoDate(event.endDate)}` : ""} · {event.time}{" "}
-                  {event.timezone}
-                  <br />
-                  {event.locationType} · {displayLocation(event)}
-                  {mapUrlForLocation(event.location) ? (
-                    <>
-                      {" · "}
-                      <a
-                        href={mapUrlForLocation(event.location) ?? "#"}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-accent hover:opacity-70"
-                      >
-                        View map
-                      </a>
-                    </>
-                  ) : null}
-                </p>
-                <div className="flex items-center justify-end gap-1 mt-4">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => toggleStatus(event)}
-                  >
-                    {event.status === "published" ? "Unpublish" : "Publish"}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => openEdit(event)}
-                    aria-label={`Edit ${event.title}`}
-                  >
-                    <Pencil size={15} />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setDeleteTarget(event)}
-                    aria-label={`Delete ${event.title}`}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <Trash2 size={15} />
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       )}
 
-      <AdminFormDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        title={editingId ? "Edit event" : "Create event"}
-        description="Changes are saved to Supabase and appear on the public site when published."
-        onSubmit={submit}
-        submitLabel={editingId ? "Save changes" : "Create event"}
-        formId="event-form"
-      >
-        <AdminField
-          label="Event title"
-          htmlFor="event-title"
-          required
-          error={errors.title}
-        >
-          <Input
-            id="event-title"
-            value={form.title}
-            onChange={(event) =>
-              setForm((current) => ({ ...current, title: event.target.value }))
-            }
-            placeholder="e.g. Research methods workshop"
-          />
-        </AdminField>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <AdminField
-            label="Category"
-            htmlFor="event-category"
-            required
-            error={errors.category}
-          >
-            <Select
-              value={form.category || "none"}
-              onValueChange={(value) =>
-                setForm((current) => ({
-                  ...current,
-                  category: value === "none" ? "" : value,
-                }))
-              }
-            >
-              <SelectTrigger id="event-category">
-                <SelectValue placeholder="Select category" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Select category</SelectItem>
-                {EVENT_CATEGORIES.map((category) => (
-                  <SelectItem key={category} value={category}>
-                    {category}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </AdminField>
-
-          <AdminField
-            label="Date"
-            htmlFor="event-date"
-            required
-            error={errors.date}
-          >
-            <Input
-              id="event-date"
-              type="date"
-              value={form.date}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, date: event.target.value }))
-              }
-            />
-          </AdminField>
+      <AdminFormDialog open={dialogOpen} onOpenChange={setDialogOpen} title={editingId ? "Edit event" : "Create event"} description="Sensitive join/payment/recording fields are stored privately." onSubmit={submit} submitLabel={editingId ? "Save changes" : "Create event"} formId="event-form">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <AdminField label="Title" htmlFor="ev-title" required error={errors.title}><Input id="ev-title" value={form.title} onChange={(e)=>setForm((c)=>({...c,title:e.target.value, slug: c.slug || slugify(e.target.value)}))} /></AdminField>
+          <AdminField label="Slug" htmlFor="ev-slug" required error={errors.slug}><Input id="ev-slug" value={form.slug} onChange={(e)=>setForm({...form,slug:slugify(e.target.value)})} /></AdminField>
+          <AdminField label="Category" htmlFor="ev-cat"><Select value={form.category || "_none"} onValueChange={(v)=>setForm({...form,category:v==="_none"?"":v})}><SelectTrigger id="ev-cat"><SelectValue placeholder="Select category" /></SelectTrigger><SelectContent><SelectItem value="_none">None</SelectItem>{EVENT_CATEGORIES.map((c)=><SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></AdminField>
+          <AdminField label="Event type" htmlFor="ev-type"><Input id="ev-type" value={form.eventType} onChange={(e)=>setForm({...form,eventType:e.target.value})} placeholder="Webinar / Workshop / Conference" /></AdminField>
+          <AdminField label="Speaker name" htmlFor="ev-speaker"><Input id="ev-speaker" value={form.speakerName} onChange={(e)=>setForm({...form,speakerName:e.target.value})} /></AdminField>
+          <AdminField label="Speaker title" htmlFor="ev-speaker-title"><Input id="ev-speaker-title" value={form.speakerTitle} onChange={(e)=>setForm({...form,speakerTitle:e.target.value})} /></AdminField>
+          <AdminField label="Date" htmlFor="ev-date"><Input id="ev-date" type="date" value={form.date} onChange={(e)=>setForm({...form,date:e.target.value})} /></AdminField>
+          <AdminField label="Time" htmlFor="ev-time"><Input id="ev-time" type="time" value={form.time} onChange={(e)=>setForm({...form,time:e.target.value})} /></AdminField>
+          <AdminField label="Timezone" htmlFor="ev-tz"><Input id="ev-tz" value={form.timezone} onChange={(e)=>setForm({...form,timezone:e.target.value})} placeholder="PKT (UTC+5)" /></AdminField>
+          <AdminField label="Format" htmlFor="ev-format"><Input id="ev-format" value={form.format} onChange={(e)=>setForm({...form,format:e.target.value, locationType: e.target.value.toLowerCase().includes("person") ? "In person" : "Virtual"})} placeholder="Online / In person / Hybrid" /></AdminField>
+          <AdminField label="Status" htmlFor="ev-status"><Select value={form.status} onValueChange={(v)=>setForm({...form,status:v as "draft"|"published"})}><SelectTrigger id="ev-status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="draft">Draft</SelectItem><SelectItem value="published">Published</SelectItem></SelectContent></Select></AdminField>
+          <AdminField label="Who can register" htmlFor="ev-who"><Select value={form.whoCanRegister} onValueChange={(v)=>setForm({...form,whoCanRegister:v as "everyone"|"members_only"})}><SelectTrigger id="ev-who"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="everyone">Everyone</SelectItem><SelectItem value="members_only">Members only</SelectItem></SelectContent></Select></AdminField>
+          <AdminField label="Registration open" htmlFor="ev-open"><label className="flex items-center gap-2 text-sm"><input id="ev-open" type="checkbox" checked={form.registrationOpen} onChange={(e)=>setForm({...form,registrationOpen:e.target.checked})} /> Open registration</label></AdminField>
+          <AdminField label="Payment enabled" htmlFor="ev-pay"><label className="flex items-center gap-2 text-sm"><input id="ev-pay" type="checkbox" checked={form.paymentEnabled} onChange={(e)=>setForm({...form,paymentEnabled:e.target.checked})} /> Payment required</label></AdminField>
+          <AdminField label="Price amount" htmlFor="ev-price" error={errors.priceAmount}><Input id="ev-price" type="number" min="0" step="0.01" value={form.priceAmount ?? ""} onChange={(e)=>setForm({...form,priceAmount:num(e.target.value)})} /></AdminField>
+          <AdminField label="Currency" htmlFor="ev-currency"><Input id="ev-currency" value={form.currency} onChange={(e)=>setForm({...form,currency:e.target.value})} /></AdminField>
+          <AdminField label="Member price amount" htmlFor="ev-mprice"><Input id="ev-mprice" type="number" min="0" step="0.01" value={form.memberPriceAmount ?? ""} onChange={(e)=>setForm({...form,memberPriceAmount:num(e.target.value)})} /></AdminField>
+          <AdminField label="Member free" htmlFor="ev-mfree"><label className="flex items-center gap-2 text-sm"><input id="ev-mfree" type="checkbox" checked={form.memberFree} onChange={(e)=>setForm({...form,memberFree:e.target.checked})} /> Members register free</label></AdminField>
+          <AdminField label="Registration deadline" htmlFor="ev-deadline"><Input id="ev-deadline" type="datetime-local" value={form.registrationDeadline} onChange={(e)=>setForm({...form,registrationDeadline:e.target.value})} /></AdminField>
+          <AdminField label="Seat limit (blank = unlimited)" htmlFor="ev-seats"><Input id="ev-seats" type="number" min="1" step="1" value={form.seatLimit ?? ""} onChange={(e)=>setForm({...form,seatLimit:num(e.target.value)})} /></AdminField>
+          <AdminField label="Certificate enabled" htmlFor="ev-cert"><label className="flex items-center gap-2 text-sm"><input id="ev-cert" type="checkbox" checked={form.certificateEnabled} onChange={(e)=>setForm({...form,certificateEnabled:e.target.checked})} /> Enable certificate</label></AdminField>
+          <AdminField label="Recording enabled" htmlFor="ev-rec"><label className="flex items-center gap-2 text-sm"><input id="ev-rec" type="checkbox" checked={form.recordingEnabled} onChange={(e)=>setForm({...form,recordingEnabled:e.target.checked})} /> Enable recording access</label></AdminField>
+          <div className="md:col-span-2"><AdminField label="Description" htmlFor="ev-desc" required error={errors.description}><Textarea id="ev-desc" value={form.description} onChange={(e)=>setForm({...form,description:e.target.value})} rows={5} /></AdminField></div>
+          <div className="md:col-span-2"><AdminField label="Payment instructions (private)" htmlFor="ev-payinst"><Textarea id="ev-payinst" value={form.paymentInstructions} onChange={(e)=>setForm({...form,paymentInstructions:e.target.value})} rows={3} placeholder="Bank/easypaisa details shown only after sign-in on event page" /></AdminField></div>
+          <AdminField label="Join link (private, locked)" htmlFor="ev-join"><Input id="ev-join" value={form.joinLink} onChange={(e)=>setForm({...form,joinLink:e.target.value})} placeholder="Zoom/Meet link" /></AdminField>
+          <AdminField label="Recording URL (private)" htmlFor="ev-recurl"><Input id="ev-recurl" value={form.recordingUrl} onChange={(e)=>setForm({...form,recordingUrl:e.target.value})} /></AdminField>
+          <div className="md:col-span-2"><AdminField label="Flyer image" htmlFor="ev-flyer"><DemoMediaPicker id="ev-flyer" media={media} value={form.imageId} onChange={(imageId)=>setForm({...form,imageId})} imagesOnly /></AdminField></div>
         </div>
-
-        <AdminField
-          label="End date"
-          htmlFor="event-end-date"
-          error={errors.endDate}
-          hint="Optional. For multi-day events; powers the ongoing progress bar."
-        >
-          <Input
-            id="event-end-date"
-            type="date"
-            value={form.endDate}
-            min={form.date || undefined}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                endDate: event.target.value,
-              }))
-            }
-          />
-        </AdminField>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <AdminField
-            label="Time"
-            htmlFor="event-time"
-            required
-            error={errors.time}
-          >
-            <Input
-              id="event-time"
-              type="time"
-              value={form.time}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, time: event.target.value }))
-              }
-            />
-          </AdminField>
-
-          <AdminField label="Time zone" htmlFor="event-timezone">
-            <Select
-              value={form.timezone}
-              onValueChange={(value) =>
-                setForm((current) => ({ ...current, timezone: value }))
-              }
-            >
-              <SelectTrigger id="event-timezone">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {TIMEZONES.map((zone) => (
-                  <SelectItem key={zone} value={zone}>
-                    {zone}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </AdminField>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <AdminField label="Location mode" htmlFor="event-location-type">
-            <Select
-              value={form.locationType}
-              onValueChange={(value) =>
-                setForm((current) => ({
-                  ...current,
-                  locationType: value as EventLocationType,
-                }))
-              }
-            >
-              <SelectTrigger id="event-location-type">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LOCATION_TYPES.map((type) => (
-                  <SelectItem key={type} value={type}>
-                    {type}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </AdminField>
-
-          <AdminField
-            label="Location"
-            htmlFor="event-location"
-            error={errors.location}
-            hint={
-              form.locationType === "Virtual"
-                ? "Optional for virtual events."
-                : "Venue or address."
-            }
-          >
-            <Input
-              id="event-location"
-              value={form.location}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  location: event.target.value,
-                }))
-              }
-              placeholder={
-                form.locationType === "Virtual"
-                  ? "Online"
-                  : "e.g. University Auditorium"
-              }
-            />
-            {form.locationType !== "Virtual" ? (
-              <div className="mt-2 space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={captureLocation}
-                    disabled={locating}
-                  >
-                    <LocateFixed size={14} aria-hidden="true" />
-                    {locating ? "Locating..." : "Use my location"}
-                  </Button>
-                  {formCoordinates ? (
-                    <>
-                      <span className="font-mono text-[10px] text-muted-foreground">
-                        {formCoordinates.latitude}, {formCoordinates.longitude}
-                      </span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() =>
-                          setForm((current) => ({
-                            ...current,
-                            location: stripCoordinates(current.location),
-                          }))
-                        }
-                      >
-                        Clear GPS
-                      </Button>
-                    </>
-                  ) : null}
-                </div>
-                {formMapUrl ? (
-                  <a
-                    href={formMapUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-accent hover:opacity-70"
-                  >
-                    <MapPin size={12} aria-hidden="true" /> Open in Maps
-                  </a>
-                ) : null}
-              </div>
-            ) : null}
-          </AdminField>
-        </div>
-
-        <AdminField
-          label="Description"
-          htmlFor="event-description"
-          required
-          error={errors.description}
-        >
-          <Textarea
-            id="event-description"
-            rows={4}
-            value={form.description}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                description: event.target.value,
-              }))
-            }
-            placeholder="What is this event about?"
-          />
-        </AdminField>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <AdminField
-            label="Registration URL"
-            htmlFor="event-url"
-            error={errors.registrationUrl}
-            hint="Optional. Used as the registration link on the public site."
-          >
-            <Input
-              id="event-url"
-              type="url"
-              value={form.registrationUrl}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  registrationUrl: event.target.value,
-                }))
-              }
-              placeholder="https://example.org/event"
-            />
-          </AdminField>
-
-          <AdminField label="Status" htmlFor="event-status">
-            <Select
-              value={form.status}
-              onValueChange={(value) =>
-                setForm((current) => ({
-                  ...current,
-                  status: value as EventInput["status"],
-                }))
-              }
-            >
-              <SelectTrigger id="event-status">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="draft">Draft</SelectItem>
-                <SelectItem value="published">Published</SelectItem>
-              </SelectContent>
-            </Select>
-          </AdminField>
-        </div>
-
-        <AdminField label="Cover image" htmlFor="event-image">
-          <DemoMediaPicker
-            id="event-image"
-            media={media}
-            value={form.imageId}
-            onChange={(imageId) =>
-              setForm((current) => ({ ...current, imageId }))
-            }
-          />
-        </AdminField>
       </AdminFormDialog>
 
-      <ConfirmDeleteDialog
-        open={Boolean(deleteTarget)}
-        onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null);
-        }}
-        itemLabel={deleteTarget?.title ?? ""}
-        onConfirm={confirmDelete}
-      />
+      <ConfirmDeleteDialog open={Boolean(deleteTarget)} onOpenChange={(o)=>{ if(!o) setDeleteTarget(null); }} itemLabel={deleteTarget?.title || ""} onConfirm={async ()=>{ if(!deleteTarget) return; try{ await deleteEvent(deleteTarget.id); toast({title:"Event deleted"});} catch(e:any){ toast({title:"Could not delete event",description:e.message,variant:"destructive"});} finally { setDeleteTarget(null);} }} />
     </>
   );
 }

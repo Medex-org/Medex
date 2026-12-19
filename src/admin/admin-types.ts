@@ -55,6 +55,7 @@ export interface JobApplication {
 export interface EventItem {
   id: string;
   title: string;
+  slug: string;
   category: string;
   date: string;
   endDate: string;
@@ -67,6 +68,24 @@ export interface EventItem {
   lastUpdated: string;
   registrationUrl: string;
   imageId: string | null;
+  speakerName: string;
+  speakerTitle: string;
+  format: string;
+  eventType: string;
+  registrationOpen: boolean;
+  priceAmount: number | null;
+  currency: string;
+  paymentEnabled: boolean;
+  memberPriceAmount: number | null;
+  memberFree: boolean;
+  whoCanRegister: "everyone" | "members_only";
+  registrationDeadline: string;
+  seatLimit: number | null;
+  certificateEnabled: boolean;
+  recordingEnabled: boolean;
+  joinLink: string;
+  paymentInstructions: string;
+  recordingUrl: string;
 }
 
 export type CourseInput = Omit<Course, "id" | "lastUpdated">;
@@ -79,6 +98,11 @@ export type AdminSection =
   | "courses"
   | "news"
   | "events"
+  | "registrations"
+  | "payments"
+  | "memberships"
+  | "notifications"
+  | "settings"
   | "media"
   | "achievements"
   | "news-highlights"
@@ -200,3 +224,57 @@ export interface AdminActionRequest {
   id?: string;
   nonce: number;
 }
+
+export interface RegistrationRecord {
+  id: string;
+  registration_code: string;
+  event_id: string;
+  user_id: string;
+  name: string;
+  email: string;
+  whatsapp_contact: string;
+  campus: string;
+  country: string;
+  city: string;
+  amount_due: number;
+  currency: string;
+  payment_status: "not_required" | "pending" | "approved" | "rejected";
+  transaction_id: string | null;
+  payment_proof_path: string | null;
+  status: "pending" | "approved" | "rejected";
+  approved_at: string | null;
+  created_at: string;
+  event_title?: string;
+}
+
+export interface MembershipApplicationRecord {
+  id: string;
+  application_code: string;
+  user_id: string;
+  name: string;
+  email: string;
+  whatsapp_contact: string;
+  campus: string;
+  country: string;
+  city: string;
+  amount_due: number;
+  currency: string;
+  payment_status: "pending" | "approved" | "rejected";
+  transaction_id: string | null;
+  payment_proof_path: string | null;
+  status: "pending" | "approved" | "rejected";
+  approved_at: string | null;
+  created_at: string;
+}
+
+export interface MembershipPeriodRecord {
+  id: string;
+  member_code: string;
+  user_id: string;
+  application_id: string | null;
+  start_date: string;
+  expiry_date: string;
+  status: string;
+  created_at: string;
+}
+

@@ -451,6 +451,27 @@ as $$
   select coalesce(public.current_profile_role() in ('admin', 'super_admin', 'editor'), false);
 $$;
 
+-- Prevent non-admin users from escalating roles on their own profile.
+create or replace function public.prevent_profile_role_escalation()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.role is distinct from old.role then
+    if not (public.is_super_admin() or public.can_manage_content()) then
+      raise exception 'Only admins can change roles';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists trg_prevent_profile_role_escalation on public.profiles;
+create trigger trg_prevent_profile_role_escalation
+before update on public.profiles
+for each row execute procedure public.prevent_profile_role_escalation();
+
 -- ---------------------------------------------------------------------------
 -- 4. Indexes
 -- ---------------------------------------------------------------------------
@@ -842,11 +863,7 @@ select * from (values
 ) as seed(name, role, country, state, city, campus, sort_order)
 where not exists (select 1 from public.regional_representatives);
 
-update public.profiles
-set role = 'super_admin',
-    department_slug = null,
-    updated_at = now()
-where role is distinct from 'super_admin';
+-- Preserve existing admin/editor roles. New signups are handled by auth trigger (see phase 1 section).
 
 insert into public.global_officers (name, role, intro, sort_order)
 select * from (values
@@ -871,17 +888,18 @@ select * from (values
 ) as seed(title, category, description, status, registration_url)
 where not exists (select 1 from public.courses);
 
-insert into public.events (title, category, date, time, timezone, location_type, description, status, registration_url)
+insert into public.events (title, category, date, time, timezone, location_type, description, status, registration_url, image_path)
 select * from (values
-  ('ASH Annual Meeting', 'Conference', null::date, null::time, null, 'Virtual', 'MEDX R&Ed is preparing participants for the American Society of Hematology Annual Meeting - one of the premier global conferences in blood disorders research. Apply for mentorship and abstract preparation support.', 'published', 'https://forms.gle/yJzGnk4DwmWysygv9'),
-  ('SVIN Annual Meeting', 'Conference', null::date, null::time, null, 'Virtual', 'Society of Vascular and Interventional Neurology Annual Meeting. MEDX is coordinating participation and abstract submissions for students.', 'published', 'https://forms.gle/yJzGnk4DwmWysygv9'),
-  ('MEDX × NSRI Complete Research Week', 'Workshop', '2026-07-20'::date, '22:00'::time, 'PKT', 'Virtual', '6-day intensive online research program in collaboration with NSRI BUMHS-LC. Covering Cross-Sectional Studies, SPSS Data Analysis, Manuscript Writing, and more. Mentors: Dr. Rida Noor & Abdul Moiz.', 'published', 'https://docs.google.com/forms/d/e/1FAIpQLSfCvfQnpyB96EkLhmeIVv8JZl3VOeSBSQITBiBNa3R5FydsBQ/viewform'),
-  ('LTE Free Workshop - Letter to the Editor', 'Workshop', '2026-07-18'::date, '22:00'::time, 'PKT', 'Virtual', 'Free session on Letter to the Editor writing - what it is, structure, journal selection, and submission process. Speaker: Imad Khan.', 'published', null),
-  ('SRMA Free Lecture Series', 'Workshop', null::date, '20:00'::time, 'PKT', 'Virtual', 'Free introductory lectures on systematic review and meta-analysis methodology. Open to all. Sessions are held regularly.', 'published', 'https://forms.gle/yJzGnk4DwmWysygv9'),
-  ('MEDX Website Official Launch', 'Community', null::date, null::time, null, 'Virtual', 'Official MEDX website launch - a live session with the global team and a guest speaker.', 'published', 'https://forms.gle/yJzGnk4DwmWysygv9'),
-  ('Campus Ambassador Recruitment Drive', 'Recruitment', null::date, null::time, null, 'Virtual', 'MEDX is recruiting Campus Ambassadors across institutions worldwide.', 'published', 'https://forms.gle/yJzGnk4DwmWysygv9')
-) as seed(title, category, date, time, timezone, location_type, description, status, registration_url)
-where not exists (select 1 from public.events);
+  ('ASH Annual Meeting', 'Conference', null::date, null::time, null, 'Virtual', 'MEDX R&Ed is preparing participants for the American Society of Hematology Annual Meeting - one of the premier global conferences in blood disorders research. Apply for mentorship and abstract preparation support.', 'published', 'https://forms.gle/yJzGnk4DwmWysygv9', null),
+  ('SVIN Annual Meeting', 'Conference', null::date, null::time, null, 'Virtual', 'Society of Vascular and Interventional Neurology Annual Meeting. MEDX is coordinating participation and abstract submissions for students.', 'published', 'https://forms.gle/yJzGnk4DwmWysygv9', null),
+  ('MEDX × NSRI Complete Research Week', 'Workshop', '2026-07-20'::date, '22:00'::time, 'PKT', 'Virtual', '6-day intensive online research program in collaboration with NSRI BUMHS-LC. Covering Cross-Sectional Studies, SPSS Data Analysis, Manuscript Writing, and more. Mentors: Dr. Rida Noor & Abdul Moiz.', 'published', 'https://docs.google.com/forms/d/e/1FAIpQLSfCvfQnpyB96EkLhmeIVv8JZl3VOeSBSQITBiBNa3R5FydsBQ/viewform', 'site/nsri-and-medx-announces-complete-research-week.webp'),
+  ('LTE Free Workshop - Letter to the Editor', 'Workshop', '2026-07-18'::date, '22:00'::time, 'PKT', 'Virtual', 'Free session on Letter to the Editor writing - what it is, structure, journal selection, and submission process. Speaker: Imad Khan.', 'published', null, 'site/collaboration-nsri-and-medx-LTE-recap-and-question-and-answer.webp'),
+  ('SRMA Free Lecture Series', 'Workshop', null::date, '20:00'::time, 'PKT', 'Virtual', 'Free introductory lectures on systematic review and meta-analysis methodology. Open to all. Sessions are held regularly.', 'published', 'https://forms.gle/yJzGnk4DwmWysygv9', null),
+  ('MEDX Website Official Launch', 'Community', null::date, null::time, null, 'Virtual', 'Official MEDX website launch - a live session with the global team and a guest speaker.', 'published', 'https://forms.gle/yJzGnk4DwmWysygv9', null),
+  ('Campus Ambassador Recruitment Drive', 'Recruitment', null::date, null::time, null, 'Virtual', 'MEDX is recruiting Campus Ambassadors across institutions worldwide.', 'published', 'https://forms.gle/yJzGnk4DwmWysygv9', 'site/medx-join-us-as-campus-ambassadors.webp'),
+  ('Conjunctivitis: A Common Eye Condition Often Mistaken for Dust Allergy', 'Webinar', '2026-12-22'::date, '21:30'::time, 'PKT (UTC+5)', 'Virtual', 'An expert-led educational session exploring conjunctivitis, its causes, clinical presentation, differential diagnosis, and management. The session aims to improve clinical understanding and awareness of one of the most common eye conditions, often mistaken for simple dust allergy.', 'draft', null, '/events/conjunctivitis-dec-22-2026.jpg')
+) as seed(title, category, date, time, timezone, location_type, description, status, registration_url, image_path)
+where not exists (select 1 from public.events where title = seed.title);
 
 -- ---------------------------------------------------------------------------
 -- 8. Media backfills
@@ -997,8 +1015,502 @@ end
 where person_key is null
   and name is not null;
 
+
 -- ---------------------------------------------------------------------------
--- 10. Reload PostgREST's schema cache
+-- 12. Phase 1: events, registrations, memberships, notifications (additive)
+-- ---------------------------------------------------------------------------
+
+alter table public.profiles
+  add column if not exists whatsapp_contact text,
+  add column if not exists campus text,
+  add column if not exists country text,
+  add column if not exists city text;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'profiles_role_check') then
+    alter table public.profiles
+      add constraint profiles_role_check
+      check (role is null or role in ('user','member','editor','department_admin','admin','super_admin'));
+  end if;
+end $$;
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, email, full_name, role)
+  values (
+    new.id,
+    new.email,
+    nullif(coalesce(new.raw_user_meta_data->>'full_name', ''), ''),
+    'user'
+  )
+  on conflict (id) do update
+    set email = excluded.email,
+        full_name = coalesce(public.profiles.full_name, excluded.full_name),
+        updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+-- backfill profiles for existing auth users without touching existing roles
+insert into public.profiles (id, email, full_name, role)
+select id, email, nullif(coalesce(raw_user_meta_data->>'full_name',''),''), 'user'
+from auth.users
+on conflict (id) do update
+  set email = excluded.email,
+      full_name = coalesce(public.profiles.full_name, excluded.full_name),
+      role = coalesce(public.profiles.role, 'user'),
+      updated_at = now();
+
+alter table public.events
+  add column if not exists slug text,
+  add column if not exists format text,
+  add column if not exists event_type text,
+  add column if not exists speaker_name text,
+  add column if not exists speaker_title text,
+  add column if not exists registration_open boolean not null default false,
+  add column if not exists price_amount numeric(12,2),
+  add column if not exists currency text not null default 'PKR',
+  add column if not exists payment_enabled boolean not null default false,
+  add column if not exists member_price_amount numeric(12,2),
+  add column if not exists member_free boolean not null default false,
+  add column if not exists who_can_register text not null default 'everyone',
+  add column if not exists registration_deadline timestamptz,
+  add column if not exists seat_limit integer,
+  add column if not exists certificate_enabled boolean not null default false,
+  add column if not exists recording_enabled boolean not null default false;
+
+update public.events
+set slug = coalesce(nullif(slug, ''), regexp_replace(lower(coalesce(title, id::text)), '[^a-z0-9]+', '-', 'g'))
+where slug is null or slug = '';
+
+create unique index if not exists events_slug_key on public.events(slug);
+create index if not exists events_slug_status_idx on public.events(slug, status);
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'events_who_can_register_check') then
+    alter table public.events add constraint events_who_can_register_check
+      check (who_can_register in ('everyone','members_only'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'events_seat_limit_check') then
+    alter table public.events add constraint events_seat_limit_check
+      check (seat_limit is null or seat_limit > 0);
+  end if;
+end $$;
+
+create table if not exists public.event_private_settings (
+  event_id uuid primary key references public.events(id) on delete cascade,
+  join_link text,
+  payment_instructions text,
+  recording_url text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.event_private_settings enable row level security;
+drop policy if exists "Admins can manage event private settings" on public.event_private_settings;
+create policy "Admins can manage event private settings"
+on public.event_private_settings for all to authenticated
+using (public.can_manage_content())
+with check (public.can_manage_content());
+
+create table if not exists public.settings (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.settings enable row level security;
+drop policy if exists "Public can read settings" on public.settings;
+create policy "Public can read settings" on public.settings for select using (true);
+drop policy if exists "Admins can manage settings" on public.settings;
+create policy "Admins can manage settings" on public.settings for all to authenticated
+using (public.is_super_admin()) with check (public.is_super_admin());
+
+insert into public.settings (key, value)
+values
+  ('membership.price_amount', '{"value": null}'::jsonb),
+  ('membership.currency', '{"value": "PKR"}'::jsonb),
+  ('membership.duration_months', '{"value": null}'::jsonb)
+on conflict (key) do nothing;
+
+create table if not exists public.registrations (
+  id uuid primary key default gen_random_uuid(),
+  registration_code text unique,
+  event_id uuid not null references public.events(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null,
+  email text not null,
+  whatsapp_contact text not null,
+  campus text not null,
+  country text not null,
+  city text not null,
+  amount_due numeric(12,2) not null default 0,
+  currency text not null default 'PKR',
+  payment_status text not null default 'not_required' check (payment_status in ('not_required','pending','approved','rejected')),
+  transaction_id text,
+  payment_proof_path text,
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  approved_by uuid references auth.users(id) on delete set null,
+  approved_at timestamptz,
+  certificate_enabled boolean not null default false,
+  certificate_verification_id text,
+  certificate_issued_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (event_id, user_id)
+);
+create index if not exists registrations_event_idx on public.registrations(event_id, created_at desc);
+create index if not exists registrations_user_idx on public.registrations(user_id, created_at desc);
+
+create table if not exists public.membership_applications (
+  id uuid primary key default gen_random_uuid(),
+  application_code text unique,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null,
+  email text not null,
+  whatsapp_contact text not null,
+  campus text not null,
+  country text not null,
+  city text not null,
+  amount_due numeric(12,2) not null default 0,
+  currency text not null default 'PKR',
+  payment_status text not null default 'pending' check (payment_status in ('pending','approved','rejected')),
+  transaction_id text,
+  payment_proof_path text,
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  approved_by uuid references auth.users(id) on delete set null,
+  approved_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists membership_applications_user_idx on public.membership_applications(user_id, created_at desc);
+
+create table if not exists public.membership_periods (
+  id uuid primary key default gen_random_uuid(),
+  member_code text unique,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  application_id uuid references public.membership_applications(id) on delete set null,
+  start_date timestamptz not null,
+  expiry_date timestamptz not null,
+  status text not null default 'active' check (status in ('active','expired','revoked')),
+  created_at timestamptz not null default now()
+);
+create index if not exists membership_periods_user_idx on public.membership_periods(user_id, expiry_date desc);
+
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade,
+  type text not null,
+  title text not null,
+  body text not null,
+  data jsonb not null default '{}'::jsonb,
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists notifications_user_idx on public.notifications(user_id, created_at desc);
+
+alter table public.registrations enable row level security;
+alter table public.membership_applications enable row level security;
+alter table public.membership_periods enable row level security;
+alter table public.notifications enable row level security;
+
+drop policy if exists "Users can read own registrations" on public.registrations;
+create policy "Users can read own registrations" on public.registrations for select to authenticated using (user_id = auth.uid());
+drop policy if exists "Admins can read registrations" on public.registrations;
+create policy "Admins can read registrations" on public.registrations for select to authenticated using (public.can_manage_content());
+drop policy if exists "Admins can update registrations" on public.registrations;
+create policy "Admins can update registrations" on public.registrations for update to authenticated using (public.is_super_admin()) with check (public.is_super_admin());
+
+drop policy if exists "Users can read own membership applications" on public.membership_applications;
+create policy "Users can read own membership applications" on public.membership_applications for select to authenticated using (user_id = auth.uid());
+drop policy if exists "Admins can read membership applications" on public.membership_applications;
+create policy "Admins can read membership applications" on public.membership_applications for select to authenticated using (public.can_manage_content());
+drop policy if exists "Admins can update membership applications" on public.membership_applications;
+create policy "Admins can update membership applications" on public.membership_applications for update to authenticated using (public.is_super_admin()) with check (public.is_super_admin());
+
+drop policy if exists "Users can read own membership periods" on public.membership_periods;
+create policy "Users can read own membership periods" on public.membership_periods for select to authenticated using (user_id = auth.uid());
+drop policy if exists "Admins can read membership periods" on public.membership_periods;
+create policy "Admins can read membership periods" on public.membership_periods for select to authenticated using (public.can_manage_content());
+drop policy if exists "Admins can manage membership periods" on public.membership_periods;
+create policy "Admins can manage membership periods" on public.membership_periods for all to authenticated using (public.is_super_admin()) with check (public.is_super_admin());
+
+drop policy if exists "Users can read own notifications" on public.notifications;
+create policy "Users can read own notifications" on public.notifications for select to authenticated using (user_id = auth.uid());
+drop policy if exists "Users can update own notifications" on public.notifications;
+create policy "Users can update own notifications" on public.notifications for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "Admins can read notifications" on public.notifications;
+create policy "Admins can read notifications" on public.notifications for select to authenticated using (public.can_manage_content());
+
+
+-- profile self-update
+drop policy if exists "Users can update own profile" on public.profiles;
+create policy "Users can update own profile"
+on public.profiles for update to authenticated
+using (id = auth.uid())
+with check (id = auth.uid() and (role = (select role from public.profiles p where p.id = auth.uid())));
+-- Private proofs bucket (images/PDF only)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('proofs', 'proofs', false, 10485760, array['image/jpeg','image/jpg','image/png','image/webp','application/pdf'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Users can upload own proofs" on storage.objects;
+create policy "Users can upload own proofs" on storage.objects for insert to authenticated
+with check (bucket_id = 'proofs' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Users can read own proofs" on storage.objects;
+create policy "Users can read own proofs" on storage.objects for select to authenticated
+using (bucket_id = 'proofs' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Admins can read proofs" on storage.objects;
+create policy "Admins can read proofs" on storage.objects for select to authenticated
+using (bucket_id = 'proofs' and public.can_manage_content());
+drop policy if exists "Users can update own proofs" on storage.objects;
+create policy "Users can update own proofs" on storage.objects for update to authenticated
+using (bucket_id = 'proofs' and (storage.foldername(name))[1] = auth.uid()::text)
+with check (bucket_id = 'proofs' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Helpers / RPCs
+create or replace function public.has_active_membership(p_user_id uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.membership_periods mp
+    where mp.user_id = p_user_id and mp.status = 'active' and mp.expiry_date > now()
+  );
+$$;
+
+create or replace function public.create_notification(p_user_id uuid, p_type text, p_title text, p_body text, p_data jsonb default '{}'::jsonb)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  insert into public.notifications(user_id,type,title,body,data) values (p_user_id,p_type,p_title,p_body,coalesce(p_data,'{}'::jsonb)) returning id into v_id;
+  -- email hook (phase 1 no-op): integrate provider here later
+  return v_id;
+end; $$;
+
+create or replace function public.next_registration_code()
+returns text language plpgsql security definer set search_path = public as $$
+declare v text;
+begin
+  loop
+    v := 'MEDX-REG-' || lpad((floor(random()*900000)+100000)::text, 6, '0');
+    exit when not exists (select 1 from public.registrations where registration_code = v);
+  end loop;
+  return v;
+end; $$;
+
+create or replace function public.next_member_code()
+returns text language plpgsql security definer set search_path = public as $$
+declare v text;
+begin
+  loop
+    v := 'MEDX-MEM-' || lpad((floor(random()*900000)+100000)::text, 6, '0');
+    exit when not exists (select 1 from public.membership_periods where member_code = v);
+  end loop;
+  return v;
+end; $$;
+
+create or replace function public.calculate_event_amount(p_event_id uuid, p_user_id uuid)
+returns table(amount_due numeric, currency text, requires_payment boolean) language plpgsql stable security definer set search_path = public as $$
+declare e record; v_amount numeric;
+begin
+  select * into e from public.events where id = p_event_id;
+  if not found then raise exception 'Event not found'; end if;
+  if e.member_free and public.has_active_membership(p_user_id) then
+    v_amount := 0;
+  elsif public.has_active_membership(p_user_id) and e.member_price_amount is not null then
+    v_amount := e.member_price_amount;
+  else
+    v_amount := coalesce(e.price_amount, 0);
+  end if;
+  amount_due := coalesce(v_amount,0);
+  currency := coalesce(e.currency,'PKR');
+  requires_payment := e.payment_enabled and coalesce(v_amount,0) > 0;
+  return next;
+end; $$;
+
+create or replace function public.get_public_event(p_slug text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select to_jsonb(e) - 'created_by' from public.events e
+  where e.slug = p_slug and e.status = 'published'
+  limit 1;
+$$;
+
+create or replace function public.get_event_access(p_slug text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare e record; r record; uid uuid; is_admin boolean; unlocked boolean;
+begin
+  uid := auth.uid();
+  select * into e from public.events where slug = p_slug and status = 'published';
+  if not found then return null; end if;
+  is_admin := public.is_super_admin() or public.can_manage_content();
+  if uid is not null then
+    select * into r from public.registrations reg where reg.event_id = e.id and reg.user_id = uid limit 1;
+  end if;
+  unlocked := is_admin or (r.id is not null and r.status = 'approved');
+  return jsonb_build_object(
+    'event', to_jsonb(e) - 'created_by',
+    'registration', case when r.id is null then null else jsonb_build_object('id',r.id,'registration_code',r.registration_code,'status',r.status,'payment_status',r.payment_status,'amount_due',r.amount_due,'currency',r.currency,'certificate_enabled',r.certificate_enabled) end,
+    'access', jsonb_build_object(
+      'unlocked', unlocked,
+      'join_link', case when unlocked then (select join_link from public.event_private_settings s where s.event_id = e.id) else null end,
+      'recording_url', case when unlocked and e.recording_enabled then (select recording_url from public.event_private_settings s where s.event_id = e.id) else null end,
+      'payment_instructions', case when uid is not null then (select payment_instructions from public.event_private_settings s where s.event_id = e.id) else null end
+    )
+  );
+end; $$;
+
+create or replace function public.submit_event_registration(
+  p_event_id uuid, p_name text, p_email text, p_whatsapp text, p_campus text, p_country text, p_city text, p_transaction_id text default null, p_payment_proof_path text default null
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid; e record; calc record; reg public.registrations; v_status text; v_payment_status text;
+begin
+  uid := auth.uid();
+  if uid is null then raise exception 'Authentication required'; end if;
+  select * into e from public.events where id = p_event_id and status = 'published';
+  if not found then raise exception 'Event not available'; end if;
+  if not e.registration_open then raise exception 'Registration is closed'; end if;
+  if e.who_can_register = 'members_only' and not public.has_active_membership(uid) then raise exception 'Active membership required'; end if;
+  if e.registration_deadline is not null and now() > e.registration_deadline then raise exception 'Registration deadline has passed'; end if;
+  if exists (select 1 from public.registrations where event_id = p_event_id and user_id = uid) then raise exception 'You have already registered for this event'; end if;
+  if e.seat_limit is not null and (select count(*) from public.registrations where event_id = p_event_id and status in ('pending','approved')) >= e.seat_limit then raise exception 'No seats available'; end if;
+
+  select * into calc from public.calculate_event_amount(p_event_id, uid);
+  if calc.requires_payment then
+    if coalesce(trim(p_transaction_id),'') = '' or coalesce(trim(p_payment_proof_path),'') = '' then
+      raise exception 'Payment proof and transaction ID are required';
+    end if;
+    v_status := 'pending'; v_payment_status := 'pending';
+  else
+    v_status := 'approved'; v_payment_status := 'not_required';
+  end if;
+
+  insert into public.registrations (
+    registration_code,event_id,user_id,name,email,whatsapp_contact,campus,country,city,amount_due,currency,payment_status,transaction_id,payment_proof_path,status,approved_by,approved_at,certificate_enabled
+  ) values (
+    public.next_registration_code(), p_event_id, uid, trim(p_name), trim(p_email), trim(p_whatsapp), trim(p_campus), trim(p_country), trim(p_city),
+    calc.amount_due, calc.currency, v_payment_status, nullif(trim(p_transaction_id),''), nullif(trim(p_payment_proof_path),''),
+    v_status, case when v_status='approved' then uid else null end, case when v_status='approved' then now() else null end, coalesce(e.certificate_enabled,false)
+  ) returning * into reg;
+
+  perform public.create_notification(uid, 'registration_submitted', 'Registration submitted', 'Your registration for '||e.title||' was submitted ('||reg.registration_code||').', jsonb_build_object('registration_id',reg.id,'event_id',e.id,'status',reg.status));
+  if reg.status = 'approved' then
+    perform public.create_notification(uid, 'registration_approved', 'Registration approved', 'Your registration for '||e.title||' is approved. Access is unlocked in your dashboard.', jsonb_build_object('registration_id',reg.id,'event_id',e.id,'status',reg.status));
+  end if;
+  return to_jsonb(reg);
+end; $$;
+
+create or replace function public.review_event_registration(p_registration_id uuid, p_action text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid; reg record; e record;
+begin
+  uid := auth.uid();
+  if not public.is_super_admin() then raise exception 'Not authorized'; end if;
+  if p_action not in ('approve','reject') then raise exception 'Invalid action'; end if;
+  select r.*, ev.title as event_title into reg from public.registrations r join public.events ev on ev.id=r.event_id where r.id=p_registration_id for update;
+  if not found then raise exception 'Registration not found'; end if;
+  update public.registrations
+    set status = case when p_action='approve' then 'approved' else 'rejected' end,
+        payment_status = case when p_action='approve' and payment_status='pending' then 'approved' when p_action='reject' and payment_status='pending' then 'rejected' else payment_status end,
+        approved_by = uid,
+        approved_at = now(),
+        updated_at = now()
+    where id = p_registration_id;
+  select r.*, ev.title as event_title into reg from public.registrations r join public.events ev on ev.id=r.event_id where r.id=p_registration_id;
+  if p_action='approve' then
+    perform public.create_notification(reg.user_id,'registration_approved','Registration approved','Your registration for '||reg.event_title||' was approved. Access is unlocked.', jsonb_build_object('registration_id',reg.id,'event_id',reg.event_id,'status','approved'));
+  else
+    perform public.create_notification(reg.user_id,'registration_rejected','Registration update','Your registration for '||reg.event_title||' was not approved. Please contact MEDX for details.', jsonb_build_object('registration_id',reg.id,'event_id',reg.event_id,'status','rejected'));
+  end if;
+  return to_jsonb(reg);
+end; $$;
+
+create or replace function public.submit_membership_application(
+  p_name text, p_email text, p_whatsapp text, p_campus text, p_country text, p_city text, p_transaction_id text default null, p_payment_proof_path text default null
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid; app public.membership_applications; price numeric; cur text; months int;
+begin
+  uid := auth.uid(); if uid is null then raise exception 'Authentication required'; end if;
+  select (value->>'value')::numeric into price from public.settings where key='membership.price_amount';
+  select coalesce(value->>'value','PKR') into cur from public.settings where key='membership.currency';
+  select (value->>'value')::int into months from public.settings where key='membership.duration_months';
+  if price is null or price <= 0 or months is null or months <= 0 then raise exception 'Membership is not configured yet'; end if;
+  if exists (select 1 from public.membership_applications where user_id=uid and status='pending') then raise exception 'You already have a pending membership application'; end if;
+  if public.has_active_membership(uid) then raise exception 'You already have an active membership'; end if;
+  if coalesce(trim(p_transaction_id),'')='' or coalesce(trim(p_payment_proof_path),'')='' then raise exception 'Payment proof and transaction ID are required'; end if;
+
+  insert into public.membership_applications(application_code,user_id,name,email,whatsapp_contact,campus,country,city,amount_due,currency,payment_status,transaction_id,payment_proof_path,status)
+  values ('MEDX-APP-'||lpad((floor(random()*900000)+100000)::text,6,'0'), uid, trim(p_name), trim(p_email), trim(p_whatsapp), trim(p_campus), trim(p_country), trim(p_city), price, coalesce(cur,'PKR'), 'pending', nullif(trim(p_transaction_id),''), nullif(trim(p_payment_proof_path),''), 'pending')
+  returning * into app;
+  perform public.create_notification(uid,'membership_submitted','Membership application submitted','Your MEDX membership application was submitted ('||app.application_code||').', jsonb_build_object('application_id',app.id,'status',app.status));
+  return to_jsonb(app);
+end; $$;
+
+create or replace function public.review_membership_application(p_application_id uuid, p_action text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid; app record; months int; start_at timestamptz; expiry_at timestamptz; mem_code text;
+begin
+  uid := auth.uid(); if not public.is_super_admin() then raise exception 'Not authorized'; end if;
+  if p_action not in ('approve','reject') then raise exception 'Invalid action'; end if;
+  select * into app from public.membership_applications where id=p_application_id for update;
+  if not found then raise exception 'Application not found'; end if;
+  if app.status <> 'pending' then raise exception 'Application already reviewed'; end if;
+  if p_action='reject' then
+    update public.membership_applications set status='rejected', payment_status='rejected', approved_by=uid, approved_at=now(), updated_at=now() where id=p_application_id returning * into app;
+    perform public.create_notification(app.user_id,'membership_rejected','Membership update','Your MEDX membership application was not approved. Please contact MEDX for details.', jsonb_build_object('application_id',app.id,'status','rejected'));
+    return to_jsonb(app);
+  end if;
+  select (value->>'value')::int into months from public.settings where key='membership.duration_months';
+  if months is null or months <= 0 then raise exception 'Membership duration is not configured'; end if;
+  start_at := now(); expiry_at := now() + make_interval(months => months);
+  mem_code := public.next_member_code();
+  insert into public.membership_periods(member_code,user_id,application_id,start_date,expiry_date,status)
+  values (mem_code, app.user_id, app.id, start_at, expiry_at, 'active');
+  update public.membership_applications set status='approved', payment_status='approved', approved_by=uid, approved_at=now(), updated_at=now() where id=p_application_id returning * into app;
+  perform public.create_notification(app.user_id,'membership_approved','Membership approved','Your MEDX membership is active ('||mem_code||').', jsonb_build_object('application_id',app.id,'member_code',mem_code,'status','approved'));
+  return to_jsonb(app);
+end; $$;
+
+create or replace function public.get_my_dashboard()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare uid uuid;
+begin
+  uid := auth.uid(); if uid is null then raise exception 'Authentication required'; end if;
+  return jsonb_build_object(
+    'profile', (select to_jsonb(p) from public.profiles p where p.id=uid),
+    'registrations', coalesce((select jsonb_agg(to_jsonb(x) order by x.created_at desc) from (
+      select r.id,r.registration_code,r.status,r.payment_status,r.amount_due,r.currency,r.created_at,r.certificate_enabled,r.certificate_verification_id,
+             e.slug as event_slug,e.title as event_title,e.date as event_date,e.time as event_time,e.timezone as event_timezone,e.format as event_format
+      from public.registrations r join public.events e on e.id=r.event_id where r.user_id=uid
+    ) x), '[]'::jsonb),
+    'membership_applications', coalesce((select jsonb_agg(to_jsonb(m) order by m.created_at desc) from public.membership_applications m where m.user_id=uid), '[]'::jsonb),
+    'active_membership', (select to_jsonb(mp) from public.membership_periods mp where mp.user_id=uid and mp.status='active' and mp.expiry_date>now() order by mp.expiry_date desc limit 1),
+    'notifications', coalesce((select jsonb_agg(to_jsonb(n) order by n.created_at desc) from public.notifications n where n.user_id=uid limit 20), '[]'::jsonb)
+  );
+end; $$;
+
+grant execute on function public.get_public_event(text) to anon, authenticated;
+grant execute on function public.get_event_access(text) to anon, authenticated;
+grant execute on function public.submit_event_registration(uuid,text,text,text,text,text,text,text,text) to authenticated;
+grant execute on function public.review_event_registration(uuid,text) to authenticated;
+grant execute on function public.submit_membership_application(text,text,text,text,text,text,text,text) to authenticated;
+grant execute on function public.review_membership_application(uuid,text) to authenticated;
+grant execute on function public.get_my_dashboard() to authenticated;
+
+-- Backfill: event private settings rows
+insert into public.event_private_settings(event_id)
+select id from public.events on conflict (event_id) do nothing;
+-- ---------------------------------------------------------------------------
+-- 13. Reload PostgREST's schema cache
 -- ---------------------------------------------------------------------------
 
 notify pgrst, 'reload schema';

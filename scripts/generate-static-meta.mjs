@@ -246,11 +246,12 @@ function stampHtml(template, entry) {
 }
 
 function writeSitemap(routes) {
-  const lastmod = new Date().toISOString();
+  const buildDate = new Date().toISOString();
   const urls = routes
     .filter((entry) => entry.path)
     .map((entry) => {
       const priority = SITEMAP_PRIORITIES[entry.path] ?? "0.5";
+      const lastmod = entry.dateModified ?? buildDate;
       return [
         "  <url>",
         `    <loc>${escapeXml(routeUrl(entry.path))}</loc>`,

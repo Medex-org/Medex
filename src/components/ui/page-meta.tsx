@@ -2,9 +2,9 @@ import { useEffect } from "react";
 
 const SITE_NAME = "MEDX R&Ed";
 const SITE_URL = "https://medxred.org";
-const DEFAULT_TITLE = `${SITE_NAME} | Clinical Research & Medical Education`;
+const DEFAULT_TITLE = "Medical Exchange & Clinical Research Education | MEDX";
 const DEFAULT_DESCRIPTION =
-  "MEDX R&Ed advances clinical research education, medical exchange, and technology for global health. Join our global student-led mission.";
+  "MEDX R&Ed connects medical students worldwide through exchange programs, clinical research mentorship, and free education guides. Join us today.";
 const DEFAULT_IMAGE = "https://medxred.org/og-image.png";
 
 interface PageMetaProps {

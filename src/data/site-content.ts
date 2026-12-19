@@ -69,6 +69,7 @@ export interface SiteCourse {
 export interface SiteEvent {
   id: string;
   name: string;
+  slug: string;
   type: string;
   status: string;
   date: string;
@@ -80,6 +81,21 @@ export interface SiteEvent {
   image: string | null;
   link: string | null;
   linkLabel: string | null;
+  speakerName?: string | null;
+  speakerTitle?: string | null;
+  format?: string | null;
+  eventType?: string | null;
+  registrationOpen?: boolean;
+  priceAmount?: number | null;
+  currency?: string | null;
+  paymentEnabled?: boolean;
+  memberPriceAmount?: number | null;
+  memberFree?: boolean;
+  whoCanRegister?: string | null;
+  registrationDeadline?: string | null;
+  seatLimit?: number | null;
+  certificateEnabled?: boolean;
+  recordingEnabled?: boolean;
 }
 
 export interface SiteUpdate {
@@ -194,6 +210,7 @@ const withBase = (path: string): string =>
 
 const FEATURED_MEDX_EVENTS: SiteEvent[] = MEDX_EVENTS.map((event) => ({
   id: event.id,
+  slug: event.id,
   name: event.title,
   type: "Webinar",
   status: "Upcoming",
@@ -208,12 +225,12 @@ const FEATURED_MEDX_EVENTS: SiteEvent[] = MEDX_EVENTS.map((event) => ({
 }));
 
 export const FALLBACK_EVENTS: SiteEvent[] = [
-  ...FEATURED_MEDX_EVENTS,
-  { id: "ash", name: "ASH Annual Meeting", type: "Conference", status: "Upcoming", date: "TBA - Dec 2026", desc: "MEDX R&Ed is preparing participants for the American Society of Hematology Annual Meeting - one of the premier global conferences in blood disorders research. Apply for mentorship and abstract preparation support.", image: null, link: LINKS.membershipForm, linkLabel: "Apply for Mentorship" },
-  { id: "svin", name: "SVIN Annual Meeting", type: "Conference", status: "Upcoming", date: "TBA", desc: "Society of Vascular and Interventional Neurology Annual Meeting. MEDX is coordinating participation and abstract submissions for students.", image: null, link: LINKS.membershipForm, linkLabel: "Express Interest" },
-  { id: "research-week-event", name: "MEDX × NSRI Complete Research Week", type: "Workshop", status: "Ongoing", date: "July 20–26, 2026 · 10PM PKT", desc: "6-day intensive online research program in collaboration with NSRI BUMHS-LC. Covering Cross-Sectional Studies, SPSS Data Analysis, Manuscript Writing, and more. Mentors: Dr. Rida Noor & Abdul Moiz.", image: mediaUrl("nsri-and-medx-announces-complete-research-week.webp"), link: "https://docs.google.com/forms/d/e/1FAIpQLSfCvfQnpyB96EkLhmeIVv8JZl3VOeSBSQITBiBNa3R5FydsBQ/viewform", linkLabel: "View Program" },
-  { id: "lte-event", name: "LTE Free Workshop - Letter to the Editor", type: "Workshop", status: "Completed", date: "July 18, 2026 · 10PM PKT", desc: "Free session on Letter to the Editor writing - what it is, structure, journal selection, and submission process. Speaker: Imad Khan (North West School of Medicine, Peshawar, 5+ Publications).", image: mediaUrl("collaboration-nsri-and-medx-LTE-recap-and-question-and-answer.webp"), link: null, linkLabel: null },
-  { id: "srma-event", name: "SRMA Free Lecture Series", type: "Workshop", status: "Ongoing", date: "Recurring · 8PM PKT", desc: "Free introductory lectures on systematic review and meta-analysis methodology. Open to all. Sessions held regularly - check MEDX channels for the next scheduled session.", image: null, link: LINKS.membershipForm, linkLabel: "Register" },
-  { id: "launch", name: "MEDX Website Official Launch", type: "Community", status: "Upcoming", date: "Monday (Announced)", desc: "Official MEDX website launch - a live session with the global team and a guest speaker. Registration open.", image: null, link: LINKS.membershipForm, linkLabel: "RSVP" },
-  { id: "campus-event", name: "Campus Ambassador Recruitment Drive", type: "Recruitment", status: "Open", date: "Ongoing", desc: "MEDX is recruiting Campus Ambassadors across institutions worldwide. Be the voice of MEDX in your institution - expand the global network, lead initiatives, and develop leadership skills.", image: mediaUrl("medx-join-us-as-campus-ambassadors.webp"), link: LINKS.campusAmbassadorForm, linkLabel: "Apply Now" },
+  ...FEATURED_MEDX_EVENTS.map((e)=>({ ...e, slug: e.id })),
+  { id: "ash", slug: "ash-annual-meeting", name: "ASH Annual Meeting", type: "Conference", status: "Upcoming", date: "TBA - Dec 2026", desc: "MEDX R&Ed is preparing participants for the American Society of Hematology Annual Meeting - one of the premier global conferences in blood disorders research. Apply for mentorship and abstract preparation support.", image: null, link: LINKS.membershipForm, linkLabel: "Apply for Mentorship" },
+  { id: "svin", slug: "svin-annual-meeting", name: "SVIN Annual Meeting", type: "Conference", status: "Upcoming", date: "TBA", desc: "Society of Vascular and Interventional Neurology Annual Meeting. MEDX is coordinating participation and abstract submissions for students.", image: null, link: LINKS.membershipForm, linkLabel: "Express Interest" },
+  { id: "research-week-event", slug: "medx-nsri-complete-research-week", name: "MEDX × NSRI Complete Research Week", type: "Workshop", status: "Ongoing", date: "July 20–26, 2026 · 10PM PKT", desc: "6-day intensive online research program in collaboration with NSRI BUMHS-LC. Covering Cross-Sectional Studies, SPSS Data Analysis, Manuscript Writing, and more. Mentors: Dr. Rida Noor & Abdul Moiz.", image: mediaUrl("nsri-and-medx-announces-complete-research-week.webp"), link: "https://docs.google.com/forms/d/e/1FAIpQLSfCvfQnpyB96EkLhmeIVv8JZl3VOeSBSQITBiBNa3R5FydsBQ/viewform", linkLabel: "View Program" },
+  { id: "lte-event", slug: "lte-free-workshop-letter-to-the-editor", name: "LTE Free Workshop - Letter to the Editor", type: "Workshop", status: "Completed", date: "July 18, 2026 · 10PM PKT", desc: "Free session on Letter to the Editor writing - what it is, structure, journal selection, and submission process. Speaker: Imad Khan (North West School of Medicine, Peshawar, 5+ Publications).", image: mediaUrl("collaboration-nsri-and-medx-LTE-recap-and-question-and-answer.webp"), link: null, linkLabel: null },
+  { id: "srma-event", slug: "srma-free-lecture-series", name: "SRMA Free Lecture Series", type: "Workshop", status: "Ongoing", date: "Recurring · 8PM PKT", desc: "Free introductory lectures on systematic review and meta-analysis methodology. Open to all. Sessions held regularly - check MEDX channels for the next scheduled session.", image: null, link: LINKS.membershipForm, linkLabel: "Register" },
+  { id: "launch", slug: "medx-website-official-launch", name: "MEDX Website Official Launch", type: "Community", status: "Upcoming", date: "Monday (Announced)", desc: "Official MEDX website launch - a live session with the global team and a guest speaker. Registration open.", image: null, link: LINKS.membershipForm, linkLabel: "RSVP" },
+  { id: "campus-event", slug: "campus-ambassador-recruitment-drive", name: "Campus Ambassador Recruitment Drive", type: "Recruitment", status: "Open", date: "Ongoing", desc: "MEDX is recruiting Campus Ambassadors across institutions worldwide. Be the voice of MEDX in your institution - expand the global network, lead initiatives, and develop leadership skills.", image: mediaUrl("medx-join-us-as-campus-ambassadors.webp"), link: LINKS.campusAmbassadorForm, linkLabel: "Apply Now" },
 ];

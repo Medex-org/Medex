@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MEDX_LOGO, MEDX_LOGO_WEBP } from '@/lib/brand';
+import { PageMeta } from '@/components/ui/page-meta';
 
 const medxLogo = MEDX_LOGO;
 const medxLogoWebp = MEDX_LOGO_WEBP;
@@ -38,6 +39,12 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
+      <PageMeta
+        title="Admin Login - MEDX R&Ed"
+        description="Private sign-in for MEDX R&Ed content administrators."
+        noindex
+        brandSuffix={false}
+      />
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-3 mb-4">

@@ -183,10 +183,13 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
       ...Object.values(managedTables).map((table) => supabase.from(table).select('*').order('sort_order')),
       supabase.from('departments').select('*').order('sort_order'),
       supabase.from('regional_representatives').select('*').order('sort_order'),
+      supabase.from('event_private_settings').select('*'),
     ]);
     const managedResults = otherResults.slice(0, Object.keys(managedTables).length);
     const departmentsRes = otherResults[managedResults.length];
     const representativesRes = otherResults[managedResults.length + 1];
+    const eventPrivateRes = otherResults[managedResults.length + 2];
+    const privateMap = new Map<string, any>((eventPrivateRes?.data || []).map((r:any)=>[r.event_id,r]));
 
     const mediaMap = new Map<string, MediaAsset>();
     (mediaRes.data || []).forEach((m: any) => {
@@ -243,22 +246,44 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
       imageId: mediaIdForPath(n.image_path),
     })));
 
-    setEvents((eventsRes.data || []).map((e: any) => ({
-      id: e.id,
-      title: e.title,
-      category: e.category || '',
-      date: e.date || '',
-      endDate: e.end_date || '',
-      time: e.time || '',
-      timezone: e.timezone || '',
-      locationType: e.location_type,
-      location: e.location || '',
-      description: e.description || '',
-      status: e.status,
-      lastUpdated: e.updated_at || e.created_at,
-      registrationUrl: e.registration_url || '',
-      imageId: mediaIdForPath(e.image_path),
-    })));
+    setEvents((eventsRes.data || []).map((e: any) => {
+      const priv = privateMap.get(e.id) || {};
+      return {
+        id: e.id,
+        title: e.title,
+        slug: e.slug || '',
+        category: e.category || '',
+        date: e.date || '',
+        endDate: e.end_date || '',
+        time: e.time || '',
+        timezone: e.timezone || '',
+        locationType: e.location_type,
+        location: e.location || '',
+        description: e.description || '',
+        status: e.status,
+        lastUpdated: e.updated_at || e.created_at,
+        registrationUrl: e.registration_url || '',
+        imageId: mediaIdForPath(e.image_path),
+        speakerName: e.speaker_name || '',
+        speakerTitle: e.speaker_title || '',
+        format: e.format || '',
+        eventType: e.event_type || '',
+        registrationOpen: Boolean(e.registration_open),
+        priceAmount: e.price_amount === null || e.price_amount === undefined ? null : Number(e.price_amount),
+        currency: e.currency || 'PKR',
+        paymentEnabled: Boolean(e.payment_enabled),
+        memberPriceAmount: e.member_price_amount === null || e.member_price_amount === undefined ? null : Number(e.member_price_amount),
+        memberFree: Boolean(e.member_free),
+        whoCanRegister: e.who_can_register === 'members_only' ? 'members_only' : 'everyone',
+        registrationDeadline: e.registration_deadline || '',
+        seatLimit: e.seat_limit === null || e.seat_limit === undefined ? null : Number(e.seat_limit),
+        certificateEnabled: Boolean(e.certificate_enabled),
+        recordingEnabled: Boolean(e.recording_enabled),
+        joinLink: priv.join_link || '',
+        paymentInstructions: priv.payment_instructions || '',
+        recordingUrl: priv.recording_url || '',
+      };
+    }));
 
     setApplications((applicationsRes.data || []).map((a: any) => ({
       id: a.id,
@@ -718,8 +743,9 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
 
   const createEvent = async (input: EventInput) => {
     const imagePath = media.find((asset) => asset.id === input.imageId)?.bucketPath || input.imageId;
-    const { error } = await supabase.from('events').insert({
+    const { data, error } = await supabase.from('events').insert({
       title: input.title,
+      slug: input.slug || null,
       category: input.category,
       date: input.date || null,
       end_date: input.endDate || null,
@@ -732,8 +758,33 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
       registration_url: input.registrationUrl || null,
       image_path: imagePath,
       created_by: profile?.id,
-    });
+      speaker_name: input.speakerName || null,
+      speaker_title: input.speakerTitle || null,
+      format: input.format || null,
+      event_type: input.eventType || null,
+      registration_open: input.registrationOpen,
+      price_amount: input.priceAmount,
+      currency: input.currency || 'PKR',
+      payment_enabled: input.paymentEnabled,
+      member_price_amount: input.memberPriceAmount,
+      member_free: input.memberFree,
+      who_can_register: input.whoCanRegister,
+      registration_deadline: input.registrationDeadline || null,
+      seat_limit: input.seatLimit,
+      certificate_enabled: input.certificateEnabled,
+      recording_enabled: input.recordingEnabled,
+    }).select('id').single();
     throwIfError(error);
+    if (data?.id) {
+      const { error: pErr } = await supabase.from('event_private_settings').upsert({
+        event_id: data.id,
+        join_link: input.joinLink || null,
+        payment_instructions: input.paymentInstructions || null,
+        recording_url: input.recordingUrl || null,
+        updated_at: timestamp(),
+      }, { onConflict: 'event_id' });
+      throwIfError(pErr);
+    }
     await fetchAll();
   };
 
@@ -741,6 +792,7 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
     const imagePath = media.find((asset) => asset.id === patch.imageId)?.bucketPath || patch.imageId;
     const { error } = await supabase.from('events').update({
       title: patch.title,
+      slug: patch.slug || null,
       category: patch.category,
       date: patch.date || null,
       end_date: patch.endDate || null,
@@ -752,9 +804,32 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
       status: patch.status,
       registration_url: patch.registrationUrl || null,
       image_path: imagePath,
+      speaker_name: patch.speakerName || null,
+      speaker_title: patch.speakerTitle || null,
+      format: patch.format || null,
+      event_type: patch.eventType || null,
+      registration_open: patch.registrationOpen,
+      price_amount: patch.priceAmount,
+      currency: patch.currency || 'PKR',
+      payment_enabled: patch.paymentEnabled,
+      member_price_amount: patch.memberPriceAmount,
+      member_free: patch.memberFree,
+      who_can_register: patch.whoCanRegister,
+      registration_deadline: patch.registrationDeadline || null,
+      seat_limit: patch.seatLimit,
+      certificate_enabled: patch.certificateEnabled,
+      recording_enabled: patch.recordingEnabled,
       updated_at: timestamp(),
     }).eq('id', id);
     throwIfError(error);
+    const { error: pErr } = await supabase.from('event_private_settings').upsert({
+      event_id: id,
+      join_link: patch.joinLink || null,
+      payment_instructions: patch.paymentInstructions || null,
+      recording_url: patch.recordingUrl || null,
+      updated_at: timestamp(),
+    }, { onConflict: 'event_id' });
+    throwIfError(pErr);
     await fetchAll();
   };
 

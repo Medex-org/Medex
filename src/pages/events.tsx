@@ -193,21 +193,17 @@ export default function Events() {
                     </div>
 
                     <div className="mt-auto flex flex-col items-start gap-2">
-                      {event.link && (
-                        <a
-                          href={event.link}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-2 py-2 -my-2 text-xs font-semibold uppercase tracking-widest text-accent hover:opacity-70 transition-opacity group/link w-fit"
-                        >
-                          {event.linkLabel}{" "}
-                          <ArrowRight
-                            size={13}
-                            className="group-hover/link:translate-x-1 transition-transform"
-                            aria-hidden="true"
-                          />
-                        </a>
-                      )}
+                      <a
+                        href={`/events/${event.slug || event.id}`}
+                        className="inline-flex items-center gap-2 py-2 -my-2 text-xs font-semibold uppercase tracking-widest text-accent hover:opacity-70 transition-opacity group/link w-fit"
+                      >
+                        Register / View details{" "}
+                        <ArrowRight
+                          size={13}
+                          className="group-hover/link:translate-x-1 transition-transform"
+                          aria-hidden="true"
+                        />
+                      </a>
                       <ShareActions
                         title={event.name}
                         anchor={`event-${event.id}`}

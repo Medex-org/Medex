@@ -1,6 +1,6 @@
 import type { AdminSection } from "@/admin/admin-types";
 
-export type AdminRole = "admin" | "super_admin" | "department_admin" | "editor";
+export type AdminRole = "user" | "member" | "admin" | "super_admin" | "department_admin" | "editor";
 
 export function isSuperAdmin(role: string | null | undefined): boolean {
   return role === "admin" || role === "super_admin";
@@ -12,6 +12,10 @@ export function isDepartmentAdmin(role: string | null | undefined): boolean {
 
 export function hasAdminAccess(role: string | null | undefined): boolean {
   return isSuperAdmin(role) || isDepartmentAdmin(role) || role === "editor";
+}
+
+export function isMemberRole(role: string | null | undefined): boolean {
+  return role === "member";
 }
 
 const DEPARTMENT_ADMIN_SECTIONS: AdminSection[] = [
@@ -26,6 +30,10 @@ const EDITOR_SECTIONS: AdminSection[] = [
   "courses",
   "news",
   "events",
+  "registrations",
+  "payments",
+  "memberships",
+  "notifications",
   "media",
   "achievements",
   "news-highlights",

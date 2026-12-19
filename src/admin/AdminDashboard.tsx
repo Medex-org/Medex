@@ -17,12 +17,21 @@ import { OfficersManager } from "./components/OfficersManager";
 import { DepartmentTeamsManager } from "./components/DepartmentTeamsManager";
 import { ApplicationsManager } from "./components/ApplicationsManager";
 import { SiteStructureManager } from "./components/SiteStructureManager";
+import { RegistrationsManager } from "./components/RegistrationsManager";
+import { MembershipsManager } from "./components/MembershipsManager";
+import { NotificationsManager } from "./components/NotificationsManager";
+import { SettingsManager } from "./components/SettingsManager";
 
 const SECTIONS: AdminSection[] = [
   "overview",
   "courses",
   "news",
   "events",
+  "registrations",
+  "payments",
+  "memberships",
+  "notifications",
+  "settings",
   "media",
   "achievements",
   "news-highlights",
@@ -132,6 +141,11 @@ function DashboardShell() {
       {section === "officers" ? <OfficersManager request={request?.section === "officers" ? request : undefined} clearRequest={clearRequest} /> : null}
       {section === "departments" ? <DepartmentTeamsManager /> : null}
       {section === "site-structure" ? <SiteStructureManager /> : null}
+      {section === "registrations" ? <RegistrationsManager mode="registrations" /> : null}
+      {section === "payments" ? <RegistrationsManager mode="payments" /> : null}
+      {section === "memberships" ? <MembershipsManager /> : null}
+      {section === "notifications" ? <NotificationsManager /> : null}
+      {section === "settings" ? <SettingsManager /> : null}
       {section === "applications" ? <ApplicationsManager /> : null}
       {section === "preferences" ? <PreferencesPanel /> : null}
     </AdminLayout>
