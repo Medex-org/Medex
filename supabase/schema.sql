@@ -1024,7 +1024,16 @@ alter table public.profiles
   add column if not exists whatsapp_contact text,
   add column if not exists campus text,
   add column if not exists country text,
-  add column if not exists city text;
+  add column if not exists city text,
+  add column if not exists phone text,
+  add column if not exists avatar_path text,
+  add column if not exists bio text,
+  add column if not exists headline text,
+  add column if not exists institution text,
+  add column if not exists degree_program text,
+  add column if not exists year_of_study text,
+  add column if not exists linkedin_url text,
+  add column if not exists instagram_url text;
 
 do $$
 begin
@@ -1260,6 +1269,26 @@ create policy "Users can update own profile"
 on public.profiles for update to authenticated
 using (id = auth.uid())
 with check (id = auth.uid() and (role = (select role from public.profiles p where p.id = auth.uid())));
+
+-- Public avatars bucket (profile photos; user-owned paths)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 5242880, array['image/jpeg','image/jpg','image/png','image/webp'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Public avatar files are readable" on storage.objects;
+create policy "Public avatar files are readable" on storage.objects for select
+using (bucket_id = 'avatars');
+drop policy if exists "Users can upload own avatars" on storage.objects;
+create policy "Users can upload own avatars" on storage.objects for insert to authenticated
+with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Users can update own avatars" on storage.objects;
+create policy "Users can update own avatars" on storage.objects for update to authenticated
+using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text)
+with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Users can delete own avatars" on storage.objects;
+create policy "Users can delete own avatars" on storage.objects for delete to authenticated
+using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
 -- Private proofs bucket (images/PDF only)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('proofs', 'proofs', false, 10485760, array['image/jpeg','image/jpg','image/png','image/webp','application/pdf'])

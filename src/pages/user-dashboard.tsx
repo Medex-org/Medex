@@ -3,23 +3,130 @@ import { Link } from "wouter";
 import { Layout } from "@/components/layout";
 import { PageMeta } from "@/components/ui/page-meta";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/admin/auth/AuthProvider";
 import { supabase } from "@/lib/supabase";
 
+type ProfileForm = {
+  fullName: string; headline: string; bio: string; email: string; phone: string; whatsapp: string;
+  campus: string; institution: string; degreeProgram: string; yearOfStudy: string; country: string; city: string;
+  linkedinUrl: string; instagramUrl: string;
+};
+
+const emptyForm: ProfileForm = { fullName:"",headline:"",bio:"",email:"",phone:"",whatsapp:"",campus:"",institution:"",degreeProgram:"",yearOfStudy:"",country:"",city:"",linkedinUrl:"",instagramUrl:"" };
+
+function formFrom(profile: any, user: any): ProfileForm {
+  return {
+    fullName: profile?.full_name || "", headline: profile?.headline || "", bio: profile?.bio || "",
+    email: user?.email || profile?.email || "", phone: profile?.phone || "", whatsapp: profile?.whatsapp_contact || "",
+    campus: profile?.campus || "", institution: profile?.institution || "", degreeProgram: profile?.degree_program || "",
+    yearOfStudy: profile?.year_of_study || "", country: profile?.country || "", city: profile?.city || "",
+    linkedinUrl: profile?.linkedin_url || "", instagramUrl: profile?.instagram_url || "",
+  };
+}
+
+function avatarUrl(path: string | null | undefined) {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  return supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+}
+
 export default function UserDashboard() {
-  const { user, profile, signOut } = useAuth();
+  const { user, profile, signOut, refreshProfile } = useAuth();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [form, setForm] = useState<ProfileForm>(emptyForm);
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState("");
+  const [saveErr, setSaveErr] = useState("");
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [pwMsg, setPwMsg] = useState("");
+  const [pwErr, setPwErr] = useState("");
+  const [pwSaving, setPwSaving] = useState(false);
 
   async function load() {
     setLoading(true);
     const { data, error } = await supabase.rpc("get_my_dashboard");
     if (error) setError(error.message);
-    else setData(data);
+    else { setData(data); setForm(formFrom(data?.profile || profile, user)); }
     setLoading(false);
   }
   useEffect(() => { load(); }, []);
+  useEffect(() => { if (!loading && (profile || user) && !data) setForm(formFrom(profile, user)); }, [loading, profile?.id, user?.id]);
+  useEffect(() => () => { if (avatarPreview) URL.revokeObjectURL(avatarPreview); }, [avatarPreview]);
+
+  const source = data?.profile || profile || {};
+  const avatar = avatarPreview || avatarUrl(source.avatar_path);
+
+  async function onAvatarChange(file: File | null) {
+    setAvatarFile(file);
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    setAvatarPreview(file ? URL.createObjectURL(file) : null);
+  }
+
+  async function saveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user) return;
+    setSaving(true); setSaveErr(""); setSaveMsg("");
+    try {
+      const fullName = form.fullName.trim();
+      const email = form.email.trim();
+      if (!fullName) throw new Error("Full name is required.");
+      if (!email) throw new Error("Email is required.");
+
+      let avatar_path = (source.avatar_path as string | null) || null;
+      if (avatarFile) {
+        if (!/^(image\/jpeg|image\/png|image\/webp)$/.test(avatarFile.type)) throw new Error("Avatar must be a JPG, PNG, or WebP image.");
+        if (avatarFile.size > 5 * 1024 * 1024) throw new Error("Avatar must be 5 MB or less.");
+        const ext = (avatarFile.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        const path = `${user.id}/avatar-${Date.now()}.${ext}`;
+        const up = await supabase.storage.from("avatars").upload(path, avatarFile, { upsert: true, contentType: avatarFile.type });
+        if (up.error) throw up.error;
+        avatar_path = path;
+      }
+
+      const { error } = await supabase.from("profiles").update({
+        full_name: fullName, email, phone: form.phone.trim() || null, whatsapp_contact: form.whatsapp.trim() || null,
+        campus: form.campus.trim() || null, institution: form.institution.trim() || null, degree_program: form.degreeProgram.trim() || null,
+        year_of_study: form.yearOfStudy.trim() || null, country: form.country.trim() || null, city: form.city.trim() || null,
+        headline: form.headline.trim() || null, bio: form.bio.trim() || null,
+        linkedin_url: form.linkedinUrl.trim() || null, instagram_url: form.instagramUrl.trim() || null,
+        avatar_path, updated_at: new Date().toISOString(),
+      }).eq("id", user.id);
+      if (error) throw error;
+
+      const authUpdate: { email?: string; password?: string; data?: any } = { data: { full_name: fullName } };
+      if (email !== (user.email || "")) authUpdate.email = email;
+      const { error: authErr } = await supabase.auth.updateUser(authUpdate);
+      if (authErr) throw authErr;
+
+      await refreshProfile();
+      await load();
+      setAvatarFile(null);
+      if (avatarPreview) { URL.revokeObjectURL(avatarPreview); setAvatarPreview(null); }
+      setSaveMsg(email !== (user.email || "") ? "Profile saved. If you changed your email, confirm it from the link sent to the new address." : "Profile saved.");
+    } catch (err) {
+      setSaveErr(err instanceof Error ? err.message : "Could not save profile.");
+    } finally { setSaving(false); }
+  }
+
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPwErr(""); setPwMsg("");
+    if (newPassword.length < 6) { setPwErr("Password must be at least 6 characters."); return; }
+    if (newPassword !== confirmPassword) { setPwErr("Passwords do not match."); return; }
+    setPwSaving(true);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setPwSaving(false);
+    if (error) { setPwErr(error.message); return; }
+    setNewPassword(""); setConfirmPassword(""); setPwMsg("Password updated.");
+  }
 
   const regs = data?.registrations || [];
   const membership = data?.active_membership;
@@ -106,12 +213,57 @@ export default function UserDashboard() {
                 </div>
 
                 <div className="border-[1px] border-border bg-card p-6">
-                  <h2 className="text-lg font-semibold mb-3">Profile</h2>
-                  <div className="text-sm text-muted-foreground space-y-1">
-                    <p>{profile?.full_name || "—"}</p>
-                    <p>{profile?.email || user?.email}</p>
-                    <p>{(profile as any)?.campus || "Campus not set"}</p>
-                    <p>{[(profile as any)?.city, (profile as any)?.country].filter(Boolean).join(", ") || "Location not set"}</p>
+                  <div className="flex items-center gap-4 mb-5">
+                    <div className="w-16 h-16 rounded-full bg-muted overflow-hidden border-[1px] border-border flex items-center justify-center text-lg font-semibold text-muted-foreground shrink-0">
+                      {avatar ? <img src={avatar} alt="Avatar" className="w-full h-full object-cover" /> : (form.fullName || user?.email || "?").slice(0,1).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-lg font-semibold leading-tight">{source.full_name || "Your profile"}</h2>
+                      <p className="text-xs text-muted-foreground truncate">{source.email || user?.email}</p>
+                      {source.headline ? <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{source.headline}</p> : null}
+                    </div>
+                  </div>
+
+                  <form onSubmit={saveProfile} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="avatar">Profile photo</Label>
+                      <Input id="avatar" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e)=>onAvatarChange(e.target.files?.[0]||null)} />
+                      <p className="text-[11px] text-muted-foreground">JPG/PNG/WebP, max 5 MB.</p>
+                    </div>
+                    <div className="space-y-1.5"><Label htmlFor="fullName">Full name *</Label><Input id="fullName" value={form.fullName} onChange={(e)=>setForm({...form,fullName:e.target.value})} required /></div>
+                    <div className="space-y-1.5"><Label htmlFor="headline">Headline</Label><Input id="headline" value={form.headline} onChange={(e)=>setForm({...form,headline:e.target.value})} placeholder="e.g. MBBS student, researcher" /></div>
+                    <div className="space-y-1.5"><Label htmlFor="bio">Bio</Label><Textarea id="bio" value={form.bio} onChange={(e)=>setForm({...form,bio:e.target.value})} rows={3} placeholder="A short bio" /></div>
+                    <div className="space-y-1.5"><Label htmlFor="pemail">Email *</Label><Input id="pemail" type="email" value={form.email} onChange={(e)=>setForm({...form,email:e.target.value})} required /></div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5"><Label htmlFor="phone">Phone</Label><Input id="phone" value={form.phone} onChange={(e)=>setForm({...form,phone:e.target.value})} /></div>
+                      <div className="space-y-1.5"><Label htmlFor="wa">WhatsApp</Label><Input id="wa" value={form.whatsapp} onChange={(e)=>setForm({...form,whatsapp:e.target.value})} /></div>
+                    </div>
+                    <div className="space-y-1.5"><Label htmlFor="institution">Institution</Label><Input id="institution" value={form.institution} onChange={(e)=>setForm({...form,institution:e.target.value})} /></div>
+                    <div className="space-y-1.5"><Label htmlFor="campus">Campus</Label><Input id="campus" value={form.campus} onChange={(e)=>setForm({...form,campus:e.target.value})} /></div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5"><Label htmlFor="degree">Degree / Program</Label><Input id="degree" value={form.degreeProgram} onChange={(e)=>setForm({...form,degreeProgram:e.target.value})} /></div>
+                      <div className="space-y-1.5"><Label htmlFor="yos">Year of study</Label><Input id="yos" value={form.yearOfStudy} onChange={(e)=>setForm({...form,yearOfStudy:e.target.value})} /></div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5"><Label htmlFor="country">Country</Label><Input id="country" value={form.country} onChange={(e)=>setForm({...form,country:e.target.value})} /></div>
+                      <div className="space-y-1.5"><Label htmlFor="city">City</Label><Input id="city" value={form.city} onChange={(e)=>setForm({...form,city:e.target.value})} /></div>
+                    </div>
+                    <div className="space-y-1.5"><Label htmlFor="linkedin">LinkedIn URL</Label><Input id="linkedin" value={form.linkedinUrl} onChange={(e)=>setForm({...form,linkedinUrl:e.target.value})} placeholder="https://..." /></div>
+                    <div className="space-y-1.5"><Label htmlFor="instagram">Instagram URL</Label><Input id="instagram" value={form.instagramUrl} onChange={(e)=>setForm({...form,instagramUrl:e.target.value})} placeholder="https://..." /></div>
+                    {saveErr && <p className="text-sm text-destructive">{saveErr}</p>}
+                    {saveMsg && <p className="text-sm text-accent">{saveMsg}</p>}
+                    <Button type="submit" disabled={saving} className="w-full bg-accent text-accent-foreground hover:bg-accent/90">{saving ? "Saving..." : "Save profile"}</Button>
+                  </form>
+
+                  <div className="mt-6 pt-6 border-t-[1px] border-border">
+                    <h3 className="text-sm font-semibold mb-3">Change password</h3>
+                    <form onSubmit={changePassword} className="space-y-3">
+                      <div className="space-y-1.5"><Label htmlFor="newpw">New password</Label><Input id="newpw" type="password" value={newPassword} onChange={(e)=>setNewPassword(e.target.value)} minLength={6} autoComplete="new-password" /></div>
+                      <div className="space-y-1.5"><Label htmlFor="confpw">Confirm new password</Label><Input id="confpw" type="password" value={confirmPassword} onChange={(e)=>setConfirmPassword(e.target.value)} minLength={6} autoComplete="new-password" /></div>
+                      {pwErr && <p className="text-sm text-destructive">{pwErr}</p>}
+                      {pwMsg && <p className="text-sm text-accent">{pwMsg}</p>}
+                      <Button type="submit" variant="outline" disabled={pwSaving} className="w-full">{pwSaving ? "Updating..." : "Update password"}</Button>
+                    </form>
                   </div>
                 </div>
               </div>

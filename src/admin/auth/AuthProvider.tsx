@@ -2,12 +2,25 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 
-interface Profile {
+export interface Profile {
   id: string;
   email: string | null;
   role: string | null;
   full_name: string | null;
   department_slug: string | null;
+  whatsapp_contact: string | null;
+  campus: string | null;
+  country: string | null;
+  city: string | null;
+  phone: string | null;
+  avatar_path: string | null;
+  bio: string | null;
+  headline: string | null;
+  institution: string | null;
+  degree_program: string | null;
+  year_of_study: string | null;
+  linkedin_url: string | null;
+  instagram_url: string | null;
 }
 
 interface AuthContextType {
@@ -16,6 +29,7 @@ interface AuthContextType {
   profile: Profile | null;
   loading: boolean;
   signOut: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -24,6 +38,7 @@ const AuthContext = createContext<AuthContextType>({
   profile: null,
   loading: true,
   signOut: async () => {},
+  refreshProfile: async () => {},
 });
 
 export function useAuth() {
@@ -78,12 +93,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }
 
+  const refreshProfile = async () => {
+    if (!user) return;
+    const { data } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    setProfile(data as Profile | null);
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
   };
 
   return (
-    <AuthContext.Provider value={{ session, user, profile, loading, signOut }}>
+    <AuthContext.Provider value={{ session, user, profile, loading, signOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );
