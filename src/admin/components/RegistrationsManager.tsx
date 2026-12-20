@@ -11,6 +11,8 @@ export function RegistrationsManager({ mode }: { mode: "registrations" | "paymen
   const { profile } = useAuth();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [q, setQ] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   async function load() {
     setLoading(true);
@@ -24,7 +26,15 @@ export function RegistrationsManager({ mode }: { mode: "registrations" | "paymen
   }
   useEffect(() => { load(); }, []);
 
-  const filtered = useMemo(() => mode === "payments" ? rows.filter((r) => r.payment_status !== "not_required" || r.transaction_id || r.payment_proof_path) : rows, [rows, mode]);
+  const base = useMemo(() => mode === "payments" ? rows.filter((r) => r.payment_status !== "not_required" || r.transaction_id || r.payment_proof_path) : rows, [rows, mode]);
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return base.filter((r) => {
+      if (statusFilter !== "all" && r.status !== statusFilter) return false;
+      if (!needle) return true;
+      return [r.name, r.email, r.registration_code, r.event_title, r.whatsapp_contact, r.campus, r.city, r.country, r.transaction_id, r.payment_status].some((v) => String(v || "").toLowerCase().includes(needle));
+    });
+  }, [base, q, statusFilter]);
 
   async function review(id: string, action: "approve" | "reject") {
     const { error } = await supabase.rpc("review_event_registration", { p_registration_id: id, p_action: action });
@@ -55,6 +65,15 @@ export function RegistrationsManager({ mode }: { mode: "registrations" | "paymen
   return (
     <div>
       <AdminPageHeader eyebrow="Events" title={mode === "payments" ? "Payments" : "Participants"} description={mode === "payments" ? "Review payment proofs and transaction IDs." : "All event registrations. Approve or reject pending registrations."} />
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, code, event..." className="w-full sm:max-w-sm border-[1px] border-border bg-background px-3 py-2 text-sm" />
+        <select value={statusFilter} onChange={(e)=>setStatusFilter(e.target.value)} className="border-[1px] border-border bg-background px-3 py-2 text-sm">
+          <option value="all">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
       {loading ? <p className="text-sm text-muted-foreground">Loading...</p> : (
         <div className="space-y-3">
           {filtered.map((r) => (

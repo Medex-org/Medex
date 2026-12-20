@@ -329,3 +329,11 @@
     @apply bg-muted text-muted-foreground border-muted;
   }
 }
+
+
+@media print {
+  body * { visibility: hidden !important; }
+  .print-card, .print-card * { visibility: visible !important; }
+  .print-card { position: fixed; left: 24px; top: 24px; width: 420px; box-shadow: none !important; }
+  .no-print { display: none !important; }
+}

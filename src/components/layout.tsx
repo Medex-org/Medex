@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X, ChevronDown } from "lucide-react";
+import { Menu, X, ChevronDown, User } from "lucide-react";
 import { FaLinkedin, FaWhatsapp, FaInstagram } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
 import { MEDX_LOGO, MEDX_LOGO_WEBP } from "@/lib/brand";
@@ -11,6 +11,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { departmentIcon } from "@/data/department-icons";
 import { useSiteContent } from "@/hooks/use-site-content";
 import { LINKS, BRAND } from "@/config/links";
+import { useAuth } from "@/admin/auth/AuthProvider";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +24,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [scrolled, setScrolled] = React.useState(false);
   const [location] = useLocation();
   const { departments } = useSiteContent();
+  const { session, signOut } = useAuth();
 
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -83,6 +85,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { label: "Leadership", href: "/team/" },
     { label: "Events", href: "/events/" },
     { label: "Updates", href: "/updates/" },
+    { label: "Membership", href: "/membership/" },
     { label: "City Reps", href: "/city-reps/" },
   ];
 
@@ -174,6 +177,36 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
             <ThemeToggle />
 
+            {session ? (
+              <>
+                <Link
+                  href="/dashboard/"
+                  className={`inline-flex items-center gap-1.5 transition-colors hover:text-accent relative pb-0.5 ${
+                    location === "/dashboard/" ? "text-accent after:absolute after:bottom-0 after:left-0 after:w-full after:h-[1px] after:bg-accent" : "text-foreground"
+                  }`}
+                >
+                  <User size={14} strokeWidth={1.8} aria-hidden="true" />
+                  Dashboard
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => { void signOut(); }}
+                  className="text-foreground/80 hover:text-accent transition-colors text-xs uppercase tracking-widest font-semibold"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/login/"
+                className={`transition-colors hover:text-accent relative pb-0.5 ${
+                  location === "/login/" || location === "/signup/" ? "text-accent after:absolute after:bottom-0 after:left-0 after:w-full after:h-[1px] after:bg-accent" : "text-foreground"
+                }`}
+              >
+                Sign in
+              </Link>
+            )}
+
             <Link
               href="/join/"
               className="px-5 py-2 bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-xs uppercase tracking-widest font-semibold"
@@ -247,6 +280,39 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   {link.label}
                 </Link>
               ))}
+              <div className="pt-4" />
+              {session ? (
+                <>
+                  <Link
+                    href="/dashboard/"
+                    className={`font-sans border-b-[1px] border-border py-5 text-xl ${location === "/dashboard/" ? "text-accent" : "text-foreground"}`}
+                  >
+                    Dashboard
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => { void signOut(); }}
+                    className="text-left font-sans border-b-[1px] border-border py-5 text-xl text-foreground"
+                  >
+                    Sign out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/login/"
+                    className={`font-sans border-b-[1px] border-border py-5 text-xl ${location === "/login/" ? "text-accent" : "text-foreground"}`}
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    href="/signup/"
+                    className={`font-sans border-b-[1px] border-border py-5 text-xl ${location === "/signup/" ? "text-accent" : "text-foreground"}`}
+                  >
+                    Create account
+                  </Link>
+                </>
+              )}
               <Link
                 href="/join/"
                 className="mt-8 px-6 py-4 bg-accent text-accent-foreground text-center font-sans uppercase tracking-widest text-sm font-semibold"

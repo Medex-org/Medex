@@ -12,10 +12,10 @@ import { supabase } from "@/lib/supabase";
 type ProfileForm = {
   fullName: string; headline: string; bio: string; email: string; phone: string; whatsapp: string;
   campus: string; institution: string; degreeProgram: string; yearOfStudy: string; country: string; city: string;
-  linkedinUrl: string; instagramUrl: string;
+  linkedinUrl: string; instagramUrl: string; profilePublic: boolean;
 };
 
-const emptyForm: ProfileForm = { fullName:"",headline:"",bio:"",email:"",phone:"",whatsapp:"",campus:"",institution:"",degreeProgram:"",yearOfStudy:"",country:"",city:"",linkedinUrl:"",instagramUrl:"" };
+const emptyForm: ProfileForm = { fullName:"",headline:"",bio:"",email:"",phone:"",whatsapp:"",campus:"",institution:"",degreeProgram:"",yearOfStudy:"",country:"",city:"",linkedinUrl:"",instagramUrl:"",profilePublic:false };
 
 function formFrom(profile: any, user: any): ProfileForm {
   return {
@@ -23,7 +23,7 @@ function formFrom(profile: any, user: any): ProfileForm {
     email: user?.email || profile?.email || "", phone: profile?.phone || "", whatsapp: profile?.whatsapp_contact || "",
     campus: profile?.campus || "", institution: profile?.institution || "", degreeProgram: profile?.degree_program || "",
     yearOfStudy: profile?.year_of_study || "", country: profile?.country || "", city: profile?.city || "",
-    linkedinUrl: profile?.linkedin_url || "", instagramUrl: profile?.instagram_url || "",
+    linkedinUrl: profile?.linkedin_url || "", instagramUrl: profile?.instagram_url || "", profilePublic: !!profile?.profile_public,
   };
 }
 
@@ -97,6 +97,7 @@ export default function UserDashboard() {
         year_of_study: form.yearOfStudy.trim() || null, country: form.country.trim() || null, city: form.city.trim() || null,
         headline: form.headline.trim() || null, bio: form.bio.trim() || null,
         linkedin_url: form.linkedinUrl.trim() || null, instagram_url: form.instagramUrl.trim() || null,
+        profile_public: !!form.profilePublic,
         avatar_path, updated_at: new Date().toISOString(),
       }).eq("id", user.id);
       if (error) throw error;
@@ -147,7 +148,24 @@ export default function UserDashboard() {
             <Button variant="outline" onClick={() => signOut()}>Sign out</Button>
           </div>
           {error && <p className="text-sm text-destructive mb-4">{error}</p>}
-          {loading ? <p className="text-sm text-muted-foreground">Loading...</p> : (
+          {loading ? <p className="text-sm text-muted-foreground">Loading...</p> : (<>
+            {(() => {
+              const checks = [profile?.full_name, profile?.headline, profile?.bio, profile?.campus || profile?.institution, profile?.country || profile?.city, profile?.avatar_path, profile?.phone || profile?.whatsapp_contact, profile?.linkedin_url || profile?.instagram_url];
+              const done = checks.filter(Boolean).length;
+              const pct = Math.round((done / checks.length) * 100);
+              return (
+                <div className="mb-6 border-[1px] border-border bg-card p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-primary">Profile completeness</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">A complete profile makes your member card and verification page more useful.</p>
+                  </div>
+                  <div className="min-w-[220px]">
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1"><span>{done}/{checks.length} completed</span><span>{pct}%</span></div>
+                    <div className="h-2 bg-muted rounded-full overflow-hidden"><div className="h-full bg-accent transition-all" style={{ width: `${pct}%` }} /></div>
+                  </div>
+                </div>
+              );
+            })()}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">
                 <div className="border-[1px] border-border bg-card p-6">
@@ -172,14 +190,34 @@ export default function UserDashboard() {
                 </div>
 
                 <div className="border-[1px] border-border bg-card p-6">
-                  <h2 className="text-lg font-semibold mb-4">Notifications</h2>
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                    <h2 className="text-lg font-semibold">Notifications</h2>
+                    {notifications.some((n:any)=>!n.read_at) && (
+                      <button
+                        type="button"
+                        className="text-xs font-semibold uppercase tracking-widest text-accent hover:underline"
+                        onClick={async () => {
+                          const unread = notifications.filter((n:any)=>!n.read_at).map((n:any)=>n.id);
+                          if (unread.length===0) return;
+                          const now = new Date().toISOString();
+                          await supabase.from("notifications").update({ read_at: now }).in("id", unread);
+                          setData((d:any)=> d ? ({...d, notifications: (d.notifications||[]).map((n:any)=> ({...n, read_at: n.read_at || now}))}) : d);
+                        }}
+                      >Mark all read</button>
+                    )}
+                  </div>
                   {notifications.length === 0 ? <p className="text-sm text-muted-foreground">No notifications yet.</p> : (
                     <div className="space-y-3">
                       {notifications.map((n: any) => (
-                        <div key={n.id} className="border-b-[1px] border-border pb-3 last:border-0 last:pb-0">
-                          <p className="text-sm font-medium">{n.title}</p>
-                          <p className="text-sm text-muted-foreground">{n.body}</p>
-                          <p className="text-[11px] text-muted-foreground mt-1">{new Date(n.created_at).toLocaleString()}</p>
+                        <div key={n.id} className={`border-b-[1px] border-border pb-3 last:border-0 last:pb-0 ${n.read_at ? "opacity-70" : ""}`}>
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <p className="text-sm font-medium">{!n.read_at && <span className="inline-block h-2 w-2 rounded-full bg-accent mr-2 align-middle" />}{n.title}</p>
+                              <p className="text-sm text-muted-foreground">{n.body}</p>
+                              <p className="text-[11px] text-muted-foreground mt-1">{new Date(n.created_at).toLocaleString()}</p>
+                            </div>
+                            {!n.read_at && <button type="button" className="text-[11px] text-accent hover:underline shrink-0" onClick={async ()=>{ const now=new Date().toISOString(); await supabase.from('notifications').update({read_at:now}).eq('id',n.id); setData((d:any)=> d ? ({...d, notifications:(d.notifications||[]).map((x:any)=>x.id===n.id?{...x,read_at:now}:x)}) : d); }}>Read</button>}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -196,12 +234,31 @@ export default function UserDashboard() {
                       <p><strong>Member ID:</strong> {membership.member_code}</p>
                       <p><strong>Start:</strong> {new Date(membership.start_date).toLocaleDateString()}</p>
                       <p><strong>Expiry:</strong> {new Date(membership.expiry_date).toLocaleDateString()}</p>
-                      <div className="mt-4 border-[1px] border-accent/30 bg-accent/5 p-4">
-                        <p className="font-mono text-[10px] uppercase tracking-widest text-accent mb-1">MEDX E-Card</p>
-                        <p className="font-semibold">{profile?.full_name || user?.email}</p>
-                        <p className="text-xs text-muted-foreground">{membership.member_code}</p>
-                        <p className="text-xs text-muted-foreground">Valid until {new Date(membership.expiry_date).toLocaleDateString()}</p>
+                      <div className="mt-4 border-[1px] border-accent/30 bg-accent/5 p-4 print-card">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <p className="font-mono text-[10px] uppercase tracking-widest text-accent mb-1">MEDX E-Card</p>
+                            <p className="font-semibold">{profile?.full_name || user?.email}</p>
+                            <p className="text-xs text-muted-foreground">{membership.member_code}</p>
+                            <p className="text-xs text-muted-foreground">Valid until {new Date(membership.expiry_date).toLocaleDateString()}</p>
+                            <p className="text-[11px] text-emerald-700 mt-2 font-medium">Verified MEDX Member</p>
+                          </div>
+                          <img
+                            src={`https://api.qrserver.com/v1/create-qr-code/?size=96x96&margin=0&data=${encodeURIComponent(`${window.location.origin}/member/${membership.member_code}`)}`}
+                            alt="Verification QR"
+                            width={96}
+                            height={96}
+                            className="border border-border bg-white p-1 shrink-0"
+                            loading="lazy"
+                          />
+                        </div>
                       </div>
+                      <div className="flex flex-wrap gap-2 mt-3 no-print">
+                        <Link href={`/member/${membership.member_code}`} className="inline-flex items-center border-[1px] border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-widest hover:border-accent/40">View public card</Link>
+                        <button type="button" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/member/${membership.member_code}`); }} className="inline-flex items-center border-[1px] border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-widest hover:border-accent/40">Copy link</button>
+                        <button type="button" onClick={() => window.print()} className="inline-flex items-center border-[1px] border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-widest hover:border-accent/40">Print card</button>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-2 no-print">QR/link verifies your member ID. Turn on “Public profile” below to show your profile details on that page.</p>
                     </div>
                   ) : (
                     <div className="text-sm text-muted-foreground">
@@ -250,6 +307,10 @@ export default function UserDashboard() {
                     </div>
                     <div className="space-y-1.5"><Label htmlFor="linkedin">LinkedIn URL</Label><Input id="linkedin" value={form.linkedinUrl} onChange={(e)=>setForm({...form,linkedinUrl:e.target.value})} placeholder="https://..." /></div>
                     <div className="space-y-1.5"><Label htmlFor="instagram">Instagram URL</Label><Input id="instagram" value={form.instagramUrl} onChange={(e)=>setForm({...form,instagramUrl:e.target.value})} placeholder="https://..." /></div>
+                    <label className="flex items-start gap-3 border-[1px] border-border p-3 text-sm">
+                      <input type="checkbox" className="mt-1" checked={form.profilePublic} onChange={(e)=>setForm({...form,profilePublic:e.target.checked})} />
+                      <span><span className="font-medium text-primary">Public profile</span><span className="block text-xs text-muted-foreground mt-0.5">Show your photo, headline, bio, campus/institution, location and social links on your member verification page. Your email/phone/WhatsApp are never shown.</span></span>
+                    </label>
                     {saveErr && <p className="text-sm text-destructive">{saveErr}</p>}
                     {saveMsg && <p className="text-sm text-accent">{saveMsg}</p>}
                     <Button type="submit" disabled={saving} className="w-full bg-accent text-accent-foreground hover:bg-accent/90">{saving ? "Saving..." : "Save profile"}</Button>
@@ -268,7 +329,7 @@ export default function UserDashboard() {
                 </div>
               </div>
             </div>
-          )}
+          </>)}
         </div>
       </section>
     </Layout>

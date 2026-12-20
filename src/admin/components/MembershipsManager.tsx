@@ -11,11 +11,12 @@ export function MembershipsManager() {
   const { profile } = useAuth();
   const [rows, setRows] = useState<any[]>([]);
   const [periods, setPeriods] = useState<any[]>([]);
+  const [q, setQ] = useState("");
 
   async function load() {
     const [apps, pers] = await Promise.all([
       supabase.from("membership_applications").select("*").order("created_at", { ascending: false }),
-      supabase.from("membership_periods").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase.from("membership_periods").select("*").order("created_at", { ascending: false }).limit(200),
     ]);
     if (apps.error) toast({ title: "Could not load applications", description: apps.error.message, variant: "destructive" });
     setRows(apps.data || []);
@@ -45,11 +46,17 @@ export function MembershipsManager() {
   }
 
   const canApprove = isSuperAdmin(profile?.role);
+  const needle = q.trim().toLowerCase();
+  const filteredRows = !needle ? rows : rows.filter((r) => [r.name, r.email, r.application_code, r.whatsapp_contact, r.campus, r.city, r.country, r.status].some((v) => String(v || "").toLowerCase().includes(needle)));
+  const filteredPeriods = !needle ? periods : periods.filter((p) => [p.member_code, p.status, p.user_id].some((v) => String(v || "").toLowerCase().includes(needle)));
   return (
     <div>
       <AdminPageHeader eyebrow="Membership" title="Memberships" description="Review membership applications and active member periods." />
+      <div className="mb-4">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search applications or member ID..." className="w-full max-w-md border-[1px] border-border bg-background px-3 py-2 text-sm" />
+      </div>
       <div className="space-y-3">
-        {rows.map((r) => (
+        {filteredRows.map((r) => (
           <div key={r.id} className="border-[1px] border-border bg-card p-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
               <div>
@@ -73,18 +80,25 @@ export function MembershipsManager() {
             </div>
           </div>
         ))}
-        {rows.length === 0 && <p className="text-sm text-muted-foreground">No membership applications yet.</p>}
+        {filteredRows.length === 0 && <p className="text-sm text-muted-foreground">{rows.length === 0 ? "No membership applications yet." : "No applications match this search."}</p>}
       </div>
 
       <div className="mt-8">
-        <h3 className="text-sm font-semibold mb-3">Membership periods</h3>
+        <h3 className="text-sm font-semibold mb-3">Membership periods / members</h3>
         <div className="space-y-2">
-          {periods.map((p) => (
-            <div key={p.id} className="border-[1px] border-border bg-card p-3 text-sm">
-              <span className="font-mono text-xs">{p.member_code}</span> · {p.status} · expires {new Date(p.expiry_date).toLocaleDateString()}
-            </div>
-          ))}
-          {periods.length === 0 && <p className="text-sm text-muted-foreground">No membership periods yet.</p>}
+          {filteredPeriods.map((p) => {
+            const active = p.status === "active" && new Date(p.expiry_date).getTime() > Date.now();
+            return (
+              <div key={p.id} className="border-[1px] border-border bg-card p-3 text-sm flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-mono text-xs">{p.member_code}</span>
+                  <span className="text-muted-foreground"> · expires {new Date(p.expiry_date).toLocaleDateString()}</span>
+                </div>
+                <span className={`font-mono text-[10px] uppercase tracking-widest border px-2 py-0.5 ${active ? "border-emerald-500/40 text-emerald-700 bg-emerald-500/5" : "border-border text-muted-foreground"}`}>{active ? "active" : (p.status === "active" ? "expired" : p.status)}</span>
+              </div>
+            );
+          })}
+          {filteredPeriods.length === 0 && <p className="text-sm text-muted-foreground">{periods.length === 0 ? "No membership periods yet." : "No members match this search."}</p>}
         </div>
       </div>
     </div>

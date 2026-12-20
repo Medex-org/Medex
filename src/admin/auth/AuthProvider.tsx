@@ -21,6 +21,7 @@ export interface Profile {
   year_of_study: string | null;
   linkedin_url: string | null;
   instagram_url: string | null;
+  profile_public: boolean | null;
 }
 
 interface AuthContextType {

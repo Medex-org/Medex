@@ -1033,7 +1033,8 @@ alter table public.profiles
   add column if not exists degree_program text,
   add column if not exists year_of_study text,
   add column if not exists linkedin_url text,
-  add column if not exists instagram_url text;
+  add column if not exists instagram_url text,
+  add column if not exists profile_public boolean not null default false;
 
 do $$
 begin
@@ -1533,7 +1534,43 @@ grant execute on function public.submit_event_registration(uuid,text,text,text,t
 grant execute on function public.review_event_registration(uuid,text) to authenticated;
 grant execute on function public.submit_membership_application(text,text,text,text,text,text,text,text) to authenticated;
 grant execute on function public.review_membership_application(uuid,text) to authenticated;
+create or replace function public.get_public_member_card(p_member_code text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  with mp as (
+    select * from public.membership_periods
+    where member_code = trim(p_member_code)
+    order by (status = 'active' and expiry_date > now()) desc, expiry_date desc
+    limit 1
+  )
+  select case when not exists (select 1 from mp) then jsonb_build_object('found', false)
+  else (
+    select jsonb_build_object(
+      'found', true,
+      'member_code', mp.member_code,
+      'status', case when mp.status = 'active' and mp.expiry_date > now() then 'active' when mp.status = 'active' then 'expired' else mp.status end,
+      'start_date', mp.start_date,
+      'expiry_date', mp.expiry_date,
+      'profile_public', coalesce(p.profile_public, false),
+      'profile', jsonb_build_object(
+        'full_name', p.full_name,
+        'avatar_path', p.avatar_path,
+        'headline', case when coalesce(p.profile_public,false) then p.headline else null end,
+        'bio', case when coalesce(p.profile_public,false) then p.bio else null end,
+        'institution', case when coalesce(p.profile_public,false) then p.institution else null end,
+        'campus', case when coalesce(p.profile_public,false) then p.campus else null end,
+        'country', case when coalesce(p.profile_public,false) then p.country else null end,
+        'city', case when coalesce(p.profile_public,false) then p.city else null end,
+        'linkedin_url', case when coalesce(p.profile_public,false) then p.linkedin_url else null end,
+        'instagram_url', case when coalesce(p.profile_public,false) then p.instagram_url else null end
+      )
+    )
+    from mp left join public.profiles p on p.id = mp.user_id
+    limit 1
+  ) end;
+$$;
+
 grant execute on function public.get_my_dashboard() to authenticated;
+grant execute on function public.get_public_member_card(text) to anon, authenticated;
 
 -- Backfill: event private settings rows
 insert into public.event_private_settings(event_id)

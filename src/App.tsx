@@ -33,6 +33,7 @@ const AuthPage = lazy(() => import('@/pages/auth-page'));
 const UserDashboard = lazy(() => import('@/pages/user-dashboard'));
 const EventDetail = lazy(() => import('@/pages/event-detail'));
 const MembershipApply = lazy(() => import('@/pages/membership-apply'));
+const MemberCard = lazy(() => import('@/pages/member-card'));
 const NotFound = lazy(() => import('@/pages/not-found'));
 
 const queryClient = new QueryClient();
@@ -74,6 +75,7 @@ function Router() {
         <Route path="/city-reps" component={CityReps} />
         <Route path="/join" component={Join} />
         <Route path="/membership" component={MembershipApply} />
+        <Route path="/member/:code" component={MemberCard} />
         <Route path="/login">{() => <AuthPage mode="login" />}</Route>
         <Route path="/signup">{() => <AuthPage mode="signup" />}</Route>
         <Route path="/dashboard">
