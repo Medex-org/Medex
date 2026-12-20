@@ -7,9 +7,9 @@ import { supabase } from "@/lib/supabase";
 type CardData = {
   found: boolean;
   member_code?: string;
-  status?: "active" | "expired" | "revoked" | string;
-  start_date?: string;
-  expiry_date?: string;
+  status?: "active" | "expired" | "revoked" | "member" | string;
+  start_date?: string | null;
+  expiry_date?: string | null;
   profile_public?: boolean;
   profile?: {
     full_name: string | null; avatar_path: string | null; headline: string | null; bio: string | null;
@@ -45,18 +45,23 @@ export default function MemberCard() {
   const avatar = avatarUrl(p?.avatar_path);
   const location = [p?.city, p?.country].filter(Boolean).join(", ");
   const place = p?.institution || p?.campus || null;
-  const activeMember = data?.found && data.status === "active";
-  const statusLabel = !data?.found ? "Not found" : data.status === "active" ? "Active member" : data.status === "expired" ? "Expired membership" : "Membership not active";
+  const activeMember = data?.found && (data.status === "active" || data.status === "member");
+  const statusLabel = !data?.found ? "Not found" : data.status === "active" || data.status === "member" ? "Active member" : data.status === "expired" ? "Expired membership" : "Membership not active";
   const statusColor = activeMember ? "text-emerald-700 bg-emerald-50 border-emerald-200" : "text-amber-800 bg-amber-50 border-amber-200";
   const shareUrl = typeof window !== "undefined" ? window.location.href : "";
 
   return (
     <Layout>
-      <PageMeta title={data?.found ? `${name} | MEDX Member` : "Member verification | MEDX"} description="Verify a MEDX member profile." />
+      <PageMeta title={data?.found ? `${name} | MEDX Member` : "Member verification | MEDX"} description="Verify a MEDX member card." />
       <section className="py-20 px-4 sm:px-6">
         <div className="max-w-3xl mx-auto">
-          <p className="font-mono text-xs uppercase tracking-widest text-secondary mb-4">Member verification</p>
-          <h1 className="text-3xl font-semibold text-primary mb-6">MEDX Member Profile</h1>
+          <div className="flex items-start justify-between gap-4 mb-6">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-widest text-secondary mb-3">Member verification</p>
+              <h1 className="text-3xl font-semibold text-primary">MEDX Member Card</h1>
+            </div>
+            {data?.found && <button onClick={() => window.print()} className="no-print border-[1px] border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-widest hover:border-accent/40">Print</button>}
+          </div>
 
           {loading ? <p className="text-sm text-muted-foreground">Loading...</p> : !data?.found ? (
             <div className="border-[1px] border-border bg-card p-8">
@@ -64,7 +69,7 @@ export default function MemberCard() {
               <p className="text-sm text-muted-foreground">This member ID could not be verified. Check the link or QR code and try again.</p>
             </div>
           ) : (
-            <div className="border-[1px] border-border bg-card overflow-hidden">
+            <div className="border-[1px] border-border bg-card overflow-hidden print-card">
               <div className="p-6 sm:p-8 border-b-[1px] border-border bg-gradient-to-br from-accent/10 to-transparent">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-5">
                   <div className="w-24 h-24 rounded-full bg-muted overflow-hidden border-[2px] border-background shadow-sm flex items-center justify-center text-2xl font-semibold text-muted-foreground shrink-0">
@@ -77,6 +82,7 @@ export default function MemberCard() {
                       </span>
                       {data.profile_public ? <span className="inline-flex items-center border border-border px-2 py-0.5 text-[11px] font-mono uppercase tracking-widest text-muted-foreground">Public profile</span> : null}
                     </div>
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-accent mb-1">MEDX Member Card</p>
                     <h2 className="text-2xl font-semibold text-primary">{name}</h2>
                     {p?.headline && <p className="text-sm text-muted-foreground mt-1">{p.headline}</p>}
                     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -95,8 +101,9 @@ export default function MemberCard() {
                 <div className="space-y-4">
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mb-1">Membership</p>
-                    <p className="text-sm"><span className="font-medium text-primary">Valid until:</span> <span className="text-muted-foreground">{data.expiry_date ? new Date(data.expiry_date).toLocaleDateString() : "—"}</span></p>
+                    <p className="text-sm"><span className="font-medium text-primary">Status:</span> <span className="text-muted-foreground">{activeMember ? "Active MEDX member" : statusLabel}</span></p>
                     {data.start_date && <p className="text-sm mt-1"><span className="font-medium text-primary">Member since:</span> <span className="text-muted-foreground">{new Date(data.start_date).toLocaleDateString()}</span></p>}
+                    {data.expiry_date && <p className="text-sm mt-1"><span className="font-medium text-primary">Valid until:</span> <span className="text-muted-foreground">{new Date(data.expiry_date).toLocaleDateString()}</span></p>}
                   </div>
                   {p?.bio && (
                     <div>
@@ -119,23 +126,26 @@ export default function MemberCard() {
                   <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mb-2">Verify this card</p>
                   <p className="text-sm text-muted-foreground mb-3">Scan or open this link to confirm this member ID is issued by MEDX.</p>
                   <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=0&data=${encodeURIComponent(shareUrl)}`}
-                    alt="Member verification QR code"
-                    width={160}
-                    height={160}
-                    className="border-[1px] border-border bg-white p-2"
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=0&data=${encodeURIComponent(shareUrl)}`}
+                    alt="Verification QR"
+                    width={140}
+                    height={140}
+                    className="border border-border bg-white p-1"
                     loading="lazy"
                   />
-                  <p className="mt-3 text-[11px] text-muted-foreground break-all">{shareUrl}</p>
+                  <p className="text-[11px] text-muted-foreground mt-3 break-all">{shareUrl}</p>
                 </div>
               </div>
 
-              <div className="px-6 sm:px-8 py-4 border-t-[1px] border-border bg-muted/30 flex items-center justify-between gap-4">
-                <p className="text-[11px] text-muted-foreground">Issued by <span className="font-semibold text-primary">MEDX</span> · medx.org.pk</p>
-                <Link href="/join" className="text-[11px] font-semibold uppercase tracking-widest text-accent">Join MEDX</Link>
+              <div className="px-6 sm:px-8 py-4 border-t-[1px] border-border flex flex-wrap gap-2 no-print">
+                <button type="button" onClick={() => { navigator.clipboard?.writeText(shareUrl); }} className="inline-flex items-center border-[1px] border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-widest hover:border-accent/40">Copy link</button>
+                <button type="button" onClick={() => { navigator.clipboard?.writeText(`My MEDX member card: ${shareUrl}`); }} className="inline-flex items-center border-[1px] border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-widest hover:border-accent/40">Copy share message</button>
+                <Link href="/" className="inline-flex items-center border-[1px] border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-widest hover:border-accent/40">medx.org.pk</Link>
               </div>
             </div>
           )}
+
+          <p className="text-xs text-muted-foreground mt-6 no-print">This page verifies a MEDX member ID. Contact MEDX for confirmation.</p>
         </div>
       </section>
     </Layout>

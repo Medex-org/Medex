@@ -8,6 +8,7 @@ export interface Profile {
   role: string | null;
   full_name: string | null;
   department_slug: string | null;
+  member_code: string | null;
   whatsapp_contact: string | null;
   campus: string | null;
   country: string | null;

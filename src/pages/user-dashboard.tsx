@@ -227,24 +227,26 @@ export default function UserDashboard() {
 
               <div className="space-y-6">
                 <div className="border-[1px] border-border bg-card p-6">
-                  <h2 className="text-lg font-semibold mb-4">Membership</h2>
-                  {membership ? (
+                  <h2 className="text-lg font-semibold mb-1">My MEDX ID card</h2>
+                  <p className="text-xs text-muted-foreground mb-4">Your virtual MEDX member card. Share it as proof of membership.</p>
+                  {(() => {
+                    const memberCode = membership?.member_code || (profile as any)?.member_code || null;
+                    const cardUrl = memberCode ? `${window.location.origin}/member/${memberCode}` : "";
+                    return memberCode ? (
                     <div className="space-y-2 text-sm">
-                      <p><strong>Status:</strong> Active</p>
-                      <p><strong>Member ID:</strong> {membership.member_code}</p>
-                      <p><strong>Start:</strong> {new Date(membership.start_date).toLocaleDateString()}</p>
-                      <p><strong>Expiry:</strong> {new Date(membership.expiry_date).toLocaleDateString()}</p>
+                      <p><strong>Status:</strong> <span className="text-emerald-700 font-medium">Active member</span></p>
+                      <p><strong>Member ID:</strong> <span className="font-mono">{memberCode}</span></p>
+                      <p><strong>Member since:</strong> {new Date((membership?.start_date || (user as any)?.created_at || Date.now()) as any).toLocaleDateString()}</p>
                       <div className="mt-4 border-[1px] border-accent/30 bg-accent/5 p-4 print-card">
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <p className="font-mono text-[10px] uppercase tracking-widest text-accent mb-1">MEDX E-Card</p>
+                            <p className="font-mono text-[10px] uppercase tracking-widest text-accent mb-1">MEDX Member Card</p>
                             <p className="font-semibold">{profile?.full_name || user?.email}</p>
-                            <p className="text-xs text-muted-foreground">{membership.member_code}</p>
-                            <p className="text-xs text-muted-foreground">Valid until {new Date(membership.expiry_date).toLocaleDateString()}</p>
+                            <p className="text-xs text-muted-foreground font-mono">{memberCode}</p>
                             <p className="text-[11px] text-emerald-700 mt-2 font-medium">Verified MEDX Member</p>
                           </div>
                           <img
-                            src={`https://api.qrserver.com/v1/create-qr-code/?size=96x96&margin=0&data=${encodeURIComponent(`${window.location.origin}/member/${membership.member_code}`)}`}
+                            src={`https://api.qrserver.com/v1/create-qr-code/?size=96x96&margin=0&data=${encodeURIComponent(cardUrl)}`}
                             alt="Verification QR"
                             width={96}
                             height={96}
@@ -254,19 +256,19 @@ export default function UserDashboard() {
                         </div>
                       </div>
                       <div className="flex flex-wrap gap-2 mt-3 no-print">
-                        <Link href={`/member/${membership.member_code}`} className="inline-flex items-center border-[1px] border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-widest hover:border-accent/40">View public card</Link>
-                        <button type="button" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/member/${membership.member_code}`); }} className="inline-flex items-center border-[1px] border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-widest hover:border-accent/40">Copy link</button>
-                        <button type="button" onClick={() => window.print()} className="inline-flex items-center border-[1px] border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-widest hover:border-accent/40">Print card</button>
+                        <Link href={`/member/${memberCode}`} className="inline-flex items-center border-[1px] border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-widest hover:border-accent/40">Open card</Link>
+                        <button type="button" onClick={() => { navigator.clipboard?.writeText(cardUrl); }} className="inline-flex items-center border-[1px] border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-widest hover:border-accent/40">Copy link</button>
+                        <button type="button" onClick={() => { navigator.clipboard?.writeText(`My MEDX member card: ${cardUrl}`); }} className="inline-flex items-center border-[1px] border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-widest hover:border-accent/40">Copy share message</button>
+                        <button type="button" onClick={() => window.print()} className="inline-flex items-center border-[1px] border-border px-3 py-2 text-[11px] font-semibold uppercase tracking-widest hover:border-accent/40">Print</button>
                       </div>
-                      <p className="text-[11px] text-muted-foreground mt-2 no-print">QR/link verifies your member ID. Turn on “Public profile” below to show your profile details on that page.</p>
+                      <p className="text-[11px] text-muted-foreground mt-2 no-print">{form.profilePublic ? "Public profile is on — your card link shows the profile details you filled in." : "Your card verifies your member ID. Turn on “Public profile” below if you want this link to also show your profile/socials."}</p>
                     </div>
-                  ) : (
-                    <div className="text-sm text-muted-foreground">
-                      <p className="mb-3">No active membership.</p>
-                      {applications[0] ? <p className="mb-3">Latest application: <span className="font-mono text-xs">{applications[0].application_code}</span> ({applications[0].status})</p> : null}
-                      <Link href="/membership" className="text-accent underline">Apply for membership</Link>
+                    ) : (
+                    <div className="space-y-3">
+                      <p className="text-sm text-muted-foreground">Your member card will appear here once your account is ready. Try refreshing, or sign out and back in.</p>
                     </div>
-                  )}
+                    );
+                  })()}
                 </div>
 
                 <div className="border-[1px] border-border bg-card p-6">
@@ -309,7 +311,7 @@ export default function UserDashboard() {
                     <div className="space-y-1.5"><Label htmlFor="instagram">Instagram URL</Label><Input id="instagram" value={form.instagramUrl} onChange={(e)=>setForm({...form,instagramUrl:e.target.value})} placeholder="https://..." /></div>
                     <label className="flex items-start gap-3 border-[1px] border-border p-3 text-sm">
                       <input type="checkbox" className="mt-1" checked={form.profilePublic} onChange={(e)=>setForm({...form,profilePublic:e.target.checked})} />
-                      <span><span className="font-medium text-primary">Public profile</span><span className="block text-xs text-muted-foreground mt-0.5">Show your photo, headline, bio, campus/institution, location and social links on your member verification page. Your email/phone/WhatsApp are never shown.</span></span>
+                      <span><span className="font-medium text-primary">Make my profile public</span><span className="block text-xs text-muted-foreground mt-0.5">Your member card/ID is always verifiable. Turn this on to also show your photo, headline, bio, campus/institution, location and social links on your card link. Email/phone/WhatsApp are never shown.</span></span>
                     </label>
                     {saveErr && <p className="text-sm text-destructive">{saveErr}</p>}
                     {saveMsg && <p className="text-sm text-accent">{saveMsg}</p>}

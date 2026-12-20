@@ -20,6 +20,7 @@ create table if not exists public.profiles (
   role text,
   full_name text,
   department_slug text,
+  member_code text unique,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -217,6 +218,8 @@ alter table public.profiles
   add column if not exists department_slug text,
   add column if not exists created_at timestamptz not null default now(),
   add column if not exists updated_at timestamptz not null default now();
+
+create unique index if not exists profiles_member_code_uidx on public.profiles (member_code) where member_code is not null;
 
 alter table public.media
   add column if not exists file_name text,
@@ -487,6 +490,7 @@ create index if not exists applications_status_created_idx
 -- ---------------------------------------------------------------------------
 
 alter table public.profiles enable row level security;
+
 alter table public.media enable row level security;
 alter table public.courses enable row level security;
 alter table public.news_updates enable row level security;
@@ -1034,6 +1038,7 @@ alter table public.profiles
   add column if not exists year_of_study text,
   add column if not exists linkedin_url text,
   add column if not exists instagram_url text,
+  add column if not exists member_code text,
   add column if not exists profile_public boolean not null default false;
 
 do $$
@@ -1045,23 +1050,44 @@ begin
   end if;
 end $$;
 
+create or replace function public.next_profile_member_code()
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare v text;
+begin
+  loop
+    v := 'MX-' || lpad(floor(random() * 1000000)::text, 6, '0');
+    exit when not exists (select 1 from public.profiles where member_code = v);
+  end loop;
+  return v;
+end;
+$$;
+
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare mc text;
 begin
-  insert into public.profiles (id, email, full_name, role)
+  mc := public.next_profile_member_code();
+  insert into public.profiles (id, email, full_name, role, member_code)
   values (
     new.id,
     new.email,
     nullif(coalesce(new.raw_user_meta_data->>'full_name', ''), ''),
-    'user'
+    'member',
+    mc
   )
   on conflict (id) do update
     set email = excluded.email,
         full_name = coalesce(public.profiles.full_name, excluded.full_name),
+        member_code = coalesce(public.profiles.member_code, excluded.member_code),
+        role = coalesce(public.profiles.role, excluded.role),
         updated_at = now();
   return new;
 end;
@@ -1074,13 +1100,26 @@ create trigger on_auth_user_created
 
 -- backfill profiles for existing auth users without touching existing roles
 insert into public.profiles (id, email, full_name, role)
-select id, email, nullif(coalesce(raw_user_meta_data->>'full_name',''),''), 'user'
+select id, email, nullif(coalesce(raw_user_meta_data->>'full_name',''),''), 'member'
 from auth.users
 on conflict (id) do update
   set email = excluded.email,
       full_name = coalesce(public.profiles.full_name, excluded.full_name),
-      role = coalesce(public.profiles.role, 'user'),
+      role = coalesce(public.profiles.role, 'member'),
       updated_at = now();
+
+-- assign member codes to existing profiles that don't have one
+do $$
+declare r record; mc text;
+begin
+  for r in select id from public.profiles where member_code is null loop
+    loop
+      mc := 'MX-' || lpad(floor(random() * 1000000)::text, 6, '0');
+      exit when not exists (select 1 from public.profiles where member_code = mc);
+    end loop;
+    update public.profiles set member_code = mc where id = r.id and member_code is null;
+  end loop;
+end $$;
 
 alter table public.events
   add column if not exists slug text,
@@ -1536,37 +1575,71 @@ grant execute on function public.submit_membership_application(text,text,text,te
 grant execute on function public.review_membership_application(uuid,text) to authenticated;
 create or replace function public.get_public_member_card(p_member_code text)
 returns jsonb language sql stable security definer set search_path = public as $$
-  with mp as (
+  with code as (
+    select trim(p_member_code) as v
+  ),
+  mp as (
     select * from public.membership_periods
-    where member_code = trim(p_member_code)
+    where member_code = (select v from code)
     order by (status = 'active' and expiry_date > now()) desc, expiry_date desc
     limit 1
-  )
-  select case when not exists (select 1 from mp) then jsonb_build_object('found', false)
-  else (
-    select jsonb_build_object(
-      'found', true,
-      'member_code', mp.member_code,
-      'status', case when mp.status = 'active' and mp.expiry_date > now() then 'active' when mp.status = 'active' then 'expired' else mp.status end,
-      'start_date', mp.start_date,
-      'expiry_date', mp.expiry_date,
-      'profile_public', coalesce(p.profile_public, false),
-      'profile', jsonb_build_object(
-        'full_name', p.full_name,
-        'avatar_path', p.avatar_path,
-        'headline', case when coalesce(p.profile_public,false) then p.headline else null end,
-        'bio', case when coalesce(p.profile_public,false) then p.bio else null end,
-        'institution', case when coalesce(p.profile_public,false) then p.institution else null end,
-        'campus', case when coalesce(p.profile_public,false) then p.campus else null end,
-        'country', case when coalesce(p.profile_public,false) then p.country else null end,
-        'city', case when coalesce(p.profile_public,false) then p.city else null end,
-        'linkedin_url', case when coalesce(p.profile_public,false) then p.linkedin_url else null end,
-        'instagram_url', case when coalesce(p.profile_public,false) then p.instagram_url else null end
-      )
-    )
-    from mp left join public.profiles p on p.id = mp.user_id
+  ),
+  prof as (
+    select p.* from public.profiles p, code
+    where p.member_code = code.v
     limit 1
-  ) end;
+  )
+  select case
+    when exists (select 1 from mp) then (
+      select jsonb_build_object(
+        'found', true,
+        'member_code', mp.member_code,
+        'status', case when mp.status = 'active' and mp.expiry_date > now() then 'active' when mp.status = 'active' then 'expired' else mp.status end,
+        'start_date', mp.start_date,
+        'expiry_date', mp.expiry_date,
+        'profile_public', coalesce(p.profile_public, false),
+        'profile', jsonb_build_object(
+          'full_name', p.full_name,
+          'avatar_path', p.avatar_path,
+          'headline', case when coalesce(p.profile_public,false) then p.headline else null end,
+          'bio', case when coalesce(p.profile_public,false) then p.bio else null end,
+          'institution', case when coalesce(p.profile_public,false) then p.institution else null end,
+          'campus', case when coalesce(p.profile_public,false) then p.campus else null end,
+          'country', case when coalesce(p.profile_public,false) then p.country else null end,
+          'city', case when coalesce(p.profile_public,false) then p.city else null end,
+          'linkedin_url', case when coalesce(p.profile_public,false) then p.linkedin_url else null end,
+          'instagram_url', case when coalesce(p.profile_public,false) then p.instagram_url else null end
+        )
+      )
+      from mp left join public.profiles p on p.id = mp.user_id
+      limit 1
+    )
+    when exists (select 1 from prof) then (
+      select jsonb_build_object(
+        'found', true,
+        'member_code', p.member_code,
+        'status', 'member',
+        'start_date', p.created_at,
+        'expiry_date', null,
+        'profile_public', coalesce(p.profile_public, false),
+        'profile', jsonb_build_object(
+          'full_name', p.full_name,
+          'avatar_path', p.avatar_path,
+          'headline', case when coalesce(p.profile_public,false) then p.headline else null end,
+          'bio', case when coalesce(p.profile_public,false) then p.bio else null end,
+          'institution', case when coalesce(p.profile_public,false) then p.institution else null end,
+          'campus', case when coalesce(p.profile_public,false) then p.campus else null end,
+          'country', case when coalesce(p.profile_public,false) then p.country else null end,
+          'city', case when coalesce(p.profile_public,false) then p.city else null end,
+          'linkedin_url', case when coalesce(p.profile_public,false) then p.linkedin_url else null end,
+          'instagram_url', case when coalesce(p.profile_public,false) then p.instagram_url else null end
+        )
+      )
+      from prof p
+      limit 1
+    )
+    else jsonb_build_object('found', false)
+  end;
 $$;
 
 grant execute on function public.get_my_dashboard() to authenticated;
