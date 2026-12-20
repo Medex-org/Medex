@@ -216,10 +216,16 @@ alter table public.profiles
   add column if not exists role text,
   add column if not exists full_name text,
   add column if not exists department_slug text,
+  add column if not exists member_code text,
   add column if not exists created_at timestamptz not null default now(),
   add column if not exists updated_at timestamptz not null default now();
 
-create unique index if not exists profiles_member_code_uidx on public.profiles (member_code) where member_code is not null;
+do $$
+begin
+  if exists (select 1 from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='member_code') then
+    create unique index if not exists profiles_member_code_uidx on public.profiles (member_code) where member_code is not null;
+  end if;
+end $$;
 
 alter table public.media
   add column if not exists file_name text,
@@ -1112,13 +1118,18 @@ on conflict (id) do update
 do $$
 declare r record; mc text;
 begin
-  for r in select id from public.profiles where member_code is null loop
-    loop
-      mc := 'MX-' || lpad(floor(random() * 1000000)::text, 6, '0');
-      exit when not exists (select 1 from public.profiles where member_code = mc);
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='profiles' and column_name='member_code'
+  ) then
+    for r in select id from public.profiles where member_code is null loop
+      loop
+        mc := 'MX-' || lpad(floor(random() * 1000000)::text, 6, '0');
+        exit when not exists (select 1 from public.profiles where member_code = mc);
+      end loop;
+      update public.profiles set member_code = mc where id = r.id and member_code is null;
     end loop;
-    update public.profiles set member_code = mc where id = r.id and member_code is null;
-  end loop;
+  end if;
 end $$;
 
 alter table public.events
