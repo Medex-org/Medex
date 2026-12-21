@@ -146,6 +146,19 @@ export default function EventDetail() {
                     <p className="text-sm"><strong>ID:</strong> {reg.registration_code}</p>
                     <p className="text-sm"><strong>Status:</strong> {reg.status}</p>
                     <p className="text-sm"><strong>Payment:</strong> {reg.payment_status} ({reg.amount_due} {reg.currency})</p>
+                    {reg.status === "pending" && (
+                      <>
+                        {access?.payment_instructions && (
+                          <div className="mt-3 border-[1px] border-border bg-muted/30 p-3 text-sm">
+                            <p className="font-mono text-[10px] uppercase tracking-widest text-secondary mb-1">Payment instructions</p>
+                            <p className="whitespace-pre-line text-muted-foreground">{access.payment_instructions}</p>
+                          </div>
+                        )}
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Use your account email and full name as the payment reference. Give registration ID <span className="font-mono">{reg.registration_code}</span> to MEDX admin for matching.
+                        </p>
+                      </>
+                    )}
                     {access?.unlocked && access.join_link ? (
                       <p className="text-sm mt-3"><strong>Join link:</strong> <a className="text-accent underline" href={access.join_link} target="_blank" rel="noreferrer">{access.join_link}</a></p>
                     ) : (

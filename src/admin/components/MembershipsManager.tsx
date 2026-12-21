@@ -87,12 +87,12 @@ export function MembershipsManager() {
         <h3 className="text-sm font-semibold mb-3">Membership periods / members</h3>
         <div className="space-y-2">
           {filteredPeriods.map((p) => {
-            const active = p.status === "active" && new Date(p.expiry_date).getTime() > Date.now();
+            const active = p.status === "active" && (p.is_lifetime || (p.expiry_date && new Date(p.expiry_date).getTime() > Date.now()));
             return (
               <div key={p.id} className="border-[1px] border-border bg-card p-3 text-sm flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="font-mono text-xs">{p.member_code}</span>
-                  <span className="text-muted-foreground"> · expires {new Date(p.expiry_date).toLocaleDateString()}</span>
+                  <span className="text-muted-foreground"> · {p.is_lifetime ? "Lifetime" : `expires ${new Date(p.expiry_date).toLocaleDateString()}`}</span>
                 </div>
                 <span className={`font-mono text-[10px] uppercase tracking-widest border px-2 py-0.5 ${active ? "border-emerald-500/40 text-emerald-700 bg-emerald-500/5" : "border-border text-muted-foreground"}`}>{active ? "active" : (p.status === "active" ? "expired" : p.status)}</span>
               </div>

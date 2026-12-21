@@ -182,7 +182,7 @@ export default function UserDashboard() {
                             </div>
                             <Link href={`/events/${r.event_slug}`} className="text-xs font-semibold uppercase tracking-widest text-accent">Open</Link>
                           </div>
-                          <RegAccess slug={r.event_slug} status={r.status} />
+                          <RegAccess slug={r.event_slug} status={r.status} registrationCode={r.registration_code} />
                         </div>
                       ))}
                     </div>
@@ -237,6 +237,7 @@ export default function UserDashboard() {
                       <p><strong>Status:</strong> <span className="text-emerald-700 font-medium">Active member</span></p>
                       <p><strong>Member ID:</strong> <span className="font-mono">{memberCode}</span></p>
                       <p><strong>Member since:</strong> {new Date((membership?.start_date || (user as any)?.created_at || Date.now()) as any).toLocaleDateString()}</p>
+                      {membership?.is_lifetime ? <p><strong>Membership term:</strong> Lifetime</p> : membership?.expiry_date ? <p><strong>Valid until:</strong> {new Date(membership.expiry_date).toLocaleDateString()}</p> : null}
                       <div className="mt-4 border-[1px] border-accent/30 bg-accent/5 p-4 print-card">
                         <div className="flex items-start justify-between gap-3">
                           <div>
@@ -338,19 +339,25 @@ export default function UserDashboard() {
   );
 }
 
-function RegAccess({ slug, status }: { slug: string; status: string }) {
+function RegAccess({ slug, status, registrationCode }: { slug: string; status: string; registrationCode: string }) {
   const [link, setLink] = useState<string | null>(null);
+  const [paymentInstructions, setPaymentInstructions] = useState<string | null>(null);
   useEffect(() => {
-    if (status !== "approved") return;
     let active = true;
     supabase.rpc("get_event_access", { p_slug: slug }).then(({ data }) => {
       if (!active) return;
       const access = (data as any)?.access;
-      setLink(access?.unlocked ? access.join_link : null);
+      setLink(status === "approved" && access?.unlocked ? access.join_link : null);
+      setPaymentInstructions(status === "pending" ? access?.payment_instructions || null : null);
     });
     return () => { active = false; };
   }, [slug, status]);
-  if (status !== "approved") return <p className="text-xs text-muted-foreground mt-2">Access locked until approval.</p>;
+  if (status !== "approved") return (
+    <div className="mt-2 space-y-1">
+      {paymentInstructions && <p className="text-xs text-muted-foreground whitespace-pre-line"><strong>Payment instructions:</strong> {paymentInstructions}</p>}
+      <p className="text-xs text-muted-foreground">Use your account email and full name as the payment reference. Give registration ID <span className="font-mono">{registrationCode}</span> to MEDX admin for matching. Access is locked until approval.</p>
+    </div>
+  );
   if (!link) return <p className="text-xs text-muted-foreground mt-2">Approved. Join link will appear here when set by admin.</p>;
   return <p className="text-xs mt-2"><span className="text-muted-foreground">Join link: </span><a className="text-accent underline break-all" href={link} target="_blank" rel="noreferrer">{link}</a></p>;
 }

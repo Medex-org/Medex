@@ -1201,7 +1201,10 @@ insert into public.settings (key, value)
 values
   ('membership.price_amount', '{"value": null}'::jsonb),
   ('membership.currency', '{"value": "PKR"}'::jsonb),
-  ('membership.duration_months', '{"value": null}'::jsonb)
+  ('membership.duration_months', '{"value": null}'::jsonb),
+  ('membership.is_lifetime', '{"value": false}'::jsonb),
+  ('membership.applications_open', '{"value": false}'::jsonb),
+  ('membership.payment_instructions', '{"value": ""}'::jsonb)
 on conflict (key) do nothing;
 
 create table if not exists public.registrations (
@@ -1256,6 +1259,9 @@ create table if not exists public.membership_applications (
 );
 create index if not exists membership_applications_user_idx on public.membership_applications(user_id, created_at desc);
 
+alter table public.membership_applications add column if not exists is_lifetime boolean;
+alter table public.membership_applications add column if not exists duration_months integer;
+
 create table if not exists public.membership_periods (
   id uuid primary key default gen_random_uuid(),
   member_code text unique,
@@ -1267,6 +1273,21 @@ create table if not exists public.membership_periods (
   created_at timestamptz not null default now()
 );
 create index if not exists membership_periods_user_idx on public.membership_periods(user_id, expiry_date desc);
+
+alter table public.membership_periods add column if not exists is_lifetime boolean not null default false;
+alter table public.membership_periods alter column expiry_date drop not null;
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'membership_periods_lifetime_expiry_chk'
+      and conrelid = 'public.membership_periods'::regclass
+  ) then
+    alter table public.membership_periods
+      add constraint membership_periods_lifetime_expiry_chk
+      check ((is_lifetime and expiry_date is null) or (not is_lifetime and expiry_date is not null));
+  end if;
+end $$;
 
 create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
@@ -1364,7 +1385,9 @@ create or replace function public.has_active_membership(p_user_id uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (
     select 1 from public.membership_periods mp
-    where mp.user_id = p_user_id and mp.status = 'active' and mp.expiry_date > now()
+    where mp.user_id = p_user_id
+      and mp.status = 'active'
+      and (mp.is_lifetime = true or mp.expiry_date > now())
   );
 $$;
 
@@ -1517,27 +1540,63 @@ end; $$;
 create or replace function public.submit_membership_application(
   p_name text, p_email text, p_whatsapp text, p_campus text, p_country text, p_city text, p_transaction_id text default null, p_payment_proof_path text default null
 ) returns jsonb language plpgsql security definer set search_path = public as $$
-declare uid uuid; app public.membership_applications; price numeric; cur text; months int;
+declare
+  uid uuid;
+  app public.membership_applications;
+  price numeric;
+  cur text;
+  months int;
+  is_life boolean;
+  apps_open boolean;
+  pay_instructions text;
 begin
   uid := auth.uid(); if uid is null then raise exception 'Authentication required'; end if;
   select (value->>'value')::numeric into price from public.settings where key='membership.price_amount';
-  select coalesce(value->>'value','PKR') into cur from public.settings where key='membership.currency';
+  select coalesce(nullif(value->>'value',''), 'PKR') into cur from public.settings where key='membership.currency';
   select (value->>'value')::int into months from public.settings where key='membership.duration_months';
-  if price is null or price <= 0 or months is null or months <= 0 then raise exception 'Membership is not configured yet'; end if;
+  select coalesce((value->>'value')::boolean, false) into is_life from public.settings where key='membership.is_lifetime';
+  select coalesce((value->>'value')::boolean, false) into apps_open from public.settings where key='membership.applications_open';
+  select coalesce(value->>'value','') into pay_instructions from public.settings where key='membership.payment_instructions';
+
+  is_life := coalesce(is_life, false);
+  apps_open := coalesce(apps_open, false);
+  if not apps_open then raise exception 'Membership applications are not open yet'; end if;
+  if price is null or price <= 0 then raise exception 'Membership price is not configured yet'; end if;
+  if coalesce(trim(pay_instructions),'') = '' then raise exception 'Membership payment instructions are not configured yet'; end if;
+  if not is_life and (months is null or months <= 0) then raise exception 'Membership duration is not configured yet'; end if;
   if exists (select 1 from public.membership_applications where user_id=uid and status='pending') then raise exception 'You already have a pending membership application'; end if;
   if public.has_active_membership(uid) then raise exception 'You already have an active membership'; end if;
   if coalesce(trim(p_transaction_id),'')='' or coalesce(trim(p_payment_proof_path),'')='' then raise exception 'Payment proof and transaction ID are required'; end if;
 
-  insert into public.membership_applications(application_code,user_id,name,email,whatsapp_contact,campus,country,city,amount_due,currency,payment_status,transaction_id,payment_proof_path,status)
-  values ('MEDX-APP-'||lpad((floor(random()*900000)+100000)::text,6,'0'), uid, trim(p_name), trim(p_email), trim(p_whatsapp), trim(p_campus), trim(p_country), trim(p_city), price, coalesce(cur,'PKR'), 'pending', nullif(trim(p_transaction_id),''), nullif(trim(p_payment_proof_path),''), 'pending')
-  returning * into app;
-  perform public.create_notification(uid,'membership_submitted','Membership application submitted','Your MEDX membership application was submitted ('||app.application_code||').', jsonb_build_object('application_id',app.id,'status',app.status));
+  insert into public.membership_applications(
+    application_code,user_id,name,email,whatsapp_contact,campus,country,city,amount_due,currency,payment_status,transaction_id,payment_proof_path,status,is_lifetime,duration_months
+  ) values (
+    'MEDX-APP-'||lpad((floor(random()*900000)+100000)::text,6,'0'),
+    uid, trim(p_name), trim(p_email), trim(p_whatsapp), trim(p_campus), trim(p_country), trim(p_city),
+    price, coalesce(cur,'PKR'), 'pending', nullif(trim(p_transaction_id),''), nullif(trim(p_payment_proof_path),''), 'pending',
+    is_life, case when is_life then null else months end
+  ) returning * into app;
+
+  perform public.create_notification(
+    uid,
+    'membership_submitted',
+    'Membership application submitted',
+    'Your MEDX membership application was submitted ('||app.application_code||'). Use your account email and full name as the payment reference.',
+    jsonb_build_object('application_id',app.id,'application_code',app.application_code,'status',app.status)
+  );
   return to_jsonb(app);
 end; $$;
 
 create or replace function public.review_membership_application(p_application_id uuid, p_action text)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare uid uuid; app record; months int; start_at timestamptz; expiry_at timestamptz; mem_code text;
+declare
+  uid uuid;
+  app record;
+  months int;
+  is_life boolean;
+  start_at timestamptz;
+  expiry_at timestamptz;
+  mem_code text;
 begin
   uid := auth.uid(); if not public.is_super_admin() then raise exception 'Not authorized'; end if;
   if p_action not in ('approve','reject') then raise exception 'Invalid action'; end if;
@@ -1549,14 +1608,46 @@ begin
     perform public.create_notification(app.user_id,'membership_rejected','Membership update','Your MEDX membership application was not approved. Please contact MEDX for details.', jsonb_build_object('application_id',app.id,'status','rejected'));
     return to_jsonb(app);
   end if;
-  select (value->>'value')::int into months from public.settings where key='membership.duration_months';
-  if months is null or months <= 0 then raise exception 'Membership duration is not configured'; end if;
-  start_at := now(); expiry_at := now() + make_interval(months => months);
+
+  -- Snapshot terms: prefer application snapshot; fall back to current settings for old pending rows.
+  is_life := app.is_lifetime;
+  months := app.duration_months;
+  if is_life is null then
+    select coalesce((value->>'value')::boolean, false) into is_life from public.settings where key='membership.is_lifetime';
+    if not is_life then
+      select (value->>'value')::int into months from public.settings where key='membership.duration_months';
+    else
+      months := null;
+    end if;
+  end if;
+
+  if coalesce(is_life,false) = false and (months is null or months <= 0) then
+    raise exception 'Membership duration is not configured';
+  end if;
+
+  start_at := now();
+  expiry_at := case when coalesce(is_life,false) then null else now() + make_interval(months => months) end;
   mem_code := public.next_member_code();
-  insert into public.membership_periods(member_code,user_id,application_id,start_date,expiry_date,status)
-  values (mem_code, app.user_id, app.id, start_at, expiry_at, 'active');
-  update public.membership_applications set status='approved', payment_status='approved', approved_by=uid, approved_at=now(), updated_at=now() where id=p_application_id returning * into app;
-  perform public.create_notification(app.user_id,'membership_approved','Membership approved','Your MEDX membership is active ('||mem_code||').', jsonb_build_object('application_id',app.id,'member_code',mem_code,'status','approved'));
+
+  insert into public.membership_periods(member_code,user_id,application_id,start_date,expiry_date,status,is_lifetime)
+  values (mem_code, app.user_id, app.id, start_at, expiry_at, 'active', coalesce(is_life,false));
+
+  update public.membership_applications
+  set status='approved', payment_status='approved', approved_by=uid, approved_at=now(), updated_at=now(),
+      is_lifetime = coalesce(is_life,false),
+      duration_months = case when coalesce(is_life,false) then null else months end
+  where id=p_application_id returning * into app;
+
+  perform public.create_notification(
+    app.user_id,
+    'membership_approved',
+    'Membership approved',
+    case when coalesce(is_life,false)
+      then 'Your MEDX membership is active ('||mem_code||'). Lifetime access (no expiry).'
+      else 'Your MEDX membership is active ('||mem_code||').'
+    end,
+    jsonb_build_object('application_id',app.id,'member_code',mem_code,'status','approved','is_lifetime',coalesce(is_life,false))
+  );
   return to_jsonb(app);
 end; $$;
 
@@ -1573,7 +1664,20 @@ begin
       from public.registrations r join public.events e on e.id=r.event_id where r.user_id=uid
     ) x), '[]'::jsonb),
     'membership_applications', coalesce((select jsonb_agg(to_jsonb(m) order by m.created_at desc) from public.membership_applications m where m.user_id=uid), '[]'::jsonb),
-    'active_membership', (select to_jsonb(mp) from public.membership_periods mp where mp.user_id=uid and mp.status='active' and mp.expiry_date>now() order by mp.expiry_date desc limit 1),
+    'active_membership', (
+      select to_jsonb(mp) from public.membership_periods mp
+      where mp.user_id=uid and mp.status='active' and (mp.is_lifetime = true or mp.expiry_date > now())
+      order by mp.is_lifetime desc, mp.expiry_date desc nulls first
+      limit 1
+    ),
+    'membership_settings', jsonb_build_object(
+      'price_amount', (select (value->>'value')::numeric from public.settings where key='membership.price_amount'),
+      'currency', (select coalesce(nullif(value->>'value',''), 'PKR') from public.settings where key='membership.currency'),
+      'duration_months', (select (value->>'value')::int from public.settings where key='membership.duration_months'),
+      'is_lifetime', (select coalesce((value->>'value')::boolean,false) from public.settings where key='membership.is_lifetime'),
+      'applications_open', (select coalesce((value->>'value')::boolean,false) from public.settings where key='membership.applications_open'),
+      'payment_instructions', (select coalesce(value->>'value','') from public.settings where key='membership.payment_instructions')
+    ),
     'notifications', coalesce((select jsonb_agg(to_jsonb(n) order by n.created_at desc) from public.notifications n where n.user_id=uid limit 20), '[]'::jsonb)
   );
 end; $$;
@@ -1592,7 +1696,7 @@ returns jsonb language sql stable security definer set search_path = public as $
   mp as (
     select * from public.membership_periods
     where member_code = (select v from code)
-    order by (status = 'active' and expiry_date > now()) desc, expiry_date desc
+    order by (status = 'active' and (is_lifetime = true or expiry_date > now())) desc, is_lifetime desc, expiry_date desc nulls first
     limit 1
   ),
   prof as (
@@ -1605,9 +1709,14 @@ returns jsonb language sql stable security definer set search_path = public as $
       select jsonb_build_object(
         'found', true,
         'member_code', mp.member_code,
-        'status', case when mp.status = 'active' and mp.expiry_date > now() then 'active' when mp.status = 'active' then 'expired' else mp.status end,
+        'status', case
+          when mp.status = 'active' and (mp.is_lifetime = true or mp.expiry_date > now()) then 'active'
+          when mp.status = 'active' then 'expired'
+          else mp.status
+        end,
         'start_date', mp.start_date,
         'expiry_date', mp.expiry_date,
+        'is_lifetime', coalesce(mp.is_lifetime, false),
         'profile_public', coalesce(p.profile_public, false),
         'profile', jsonb_build_object(
           'full_name', p.full_name,
@@ -1632,6 +1741,7 @@ returns jsonb language sql stable security definer set search_path = public as $
         'status', 'member',
         'start_date', p.created_at,
         'expiry_date', null,
+        'is_lifetime', false,
         'profile_public', coalesce(p.profile_public, false),
         'profile', jsonb_build_object(
           'full_name', p.full_name,

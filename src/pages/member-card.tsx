@@ -10,6 +10,7 @@ type CardData = {
   status?: "active" | "expired" | "revoked" | "member" | string;
   start_date?: string | null;
   expiry_date?: string | null;
+  is_lifetime?: boolean;
   profile_public?: boolean;
   profile?: {
     full_name: string | null; avatar_path: string | null; headline: string | null; bio: string | null;
@@ -103,7 +104,9 @@ export default function MemberCard() {
                     <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mb-1">Membership</p>
                     <p className="text-sm"><span className="font-medium text-primary">Status:</span> <span className="text-muted-foreground">{activeMember ? "Active MEDX member" : statusLabel}</span></p>
                     {data.start_date && <p className="text-sm mt-1"><span className="font-medium text-primary">Member since:</span> <span className="text-muted-foreground">{new Date(data.start_date).toLocaleDateString()}</span></p>}
-                    {data.expiry_date && <p className="text-sm mt-1"><span className="font-medium text-primary">Valid until:</span> <span className="text-muted-foreground">{new Date(data.expiry_date).toLocaleDateString()}</span></p>}
+                    {data.is_lifetime
+                      ? <p className="text-sm mt-1"><span className="font-medium text-primary">Membership term:</span> <span className="text-muted-foreground">Lifetime</span></p>
+                      : data.expiry_date && <p className="text-sm mt-1"><span className="font-medium text-primary">Valid until:</span> <span className="text-muted-foreground">{new Date(data.expiry_date).toLocaleDateString()}</span></p>}
                   </div>
                   {p?.bio && (
                     <div>
