@@ -239,12 +239,17 @@ export default function UserDashboard() {
                       <p><strong>Member since:</strong> {new Date((membership?.start_date || (user as any)?.created_at || Date.now()) as any).toLocaleDateString()}</p>
                       {membership?.is_lifetime ? <p><strong>Membership term:</strong> Lifetime</p> : membership?.expiry_date ? <p><strong>Valid until:</strong> {new Date(membership.expiry_date).toLocaleDateString()}</p> : null}
                       <div className="mt-4 border-[1px] border-accent/30 bg-accent/5 p-4 print-card">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <p className="font-mono text-[10px] uppercase tracking-widest text-accent mb-1">MEDX Member Card</p>
-                            <p className="font-semibold">{profile?.full_name || user?.email}</p>
-                            <p className="text-xs text-muted-foreground font-mono">{memberCode}</p>
-                            <p className="text-[11px] text-emerald-700 mt-2 font-medium">Verified MEDX Member</p>
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-full bg-accent/10 overflow-hidden border-[2px] border-background shadow-sm flex items-center justify-center text-2xl sm:text-3xl font-semibold text-accent shrink-0">
+                              {avatar ? <img src={avatar} alt={profile?.full_name || "Member"} className="h-full w-full object-cover" /> : (profile?.full_name || user?.email || "?").slice(0, 1).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-mono text-[10px] uppercase tracking-widest text-accent mb-1">MEDX Member Card</p>
+                              <p className="font-semibold">{profile?.full_name || user?.email}</p>
+                              <p className="text-xs text-muted-foreground font-mono">{memberCode}</p>
+                              <p className="text-[11px] text-emerald-700 mt-2 font-medium">Verified MEDX Member</p>
+                            </div>
                           </div>
                           <img
                             src={`https://api.qrserver.com/v1/create-qr-code/?size=96x96&margin=0&data=${encodeURIComponent(cardUrl)}`}

@@ -119,6 +119,22 @@ export default function MembershipApply() {
               : "Membership applications are not open yet."}
           </p>
 
+          <div className="mb-6 border-[1px] border-border bg-card p-5 sm:p-6">
+            <h2 className="text-lg font-semibold text-primary mb-3">How payment works</h2>
+            <ol className="list-decimal pl-5 space-y-2 text-sm text-muted-foreground">
+              <li>Create an account and apply for membership.</li>
+              <li>Pay using the payment instructions.</li>
+              <li>Upload your payment proof and enter the transaction ID.</li>
+              <li>An admin verifies your payment and approves your application.</li>
+              <li>Your member ID and lifetime e-card activate.</li>
+            </ol>
+            {!settings.payment_instructions.trim() ? (
+              <p className="text-sm text-muted-foreground mt-4">
+                Payment details will be added by admin before applications open.
+              </p>
+            ) : null}
+          </div>
+
           {session && settings.payment_instructions.trim() ? (
             <div className="mb-6 border-[1px] border-border bg-card p-4">
               <p className="font-mono text-[10px] uppercase tracking-widest text-secondary mb-2">Payment instructions</p>

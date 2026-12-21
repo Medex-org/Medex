@@ -73,7 +73,7 @@ export default function MemberCard() {
             <div className="border-[1px] border-border bg-card overflow-hidden print-card">
               <div className="p-6 sm:p-8 border-b-[1px] border-border bg-gradient-to-br from-accent/10 to-transparent">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-5">
-                  <div className="w-24 h-24 rounded-full bg-muted overflow-hidden border-[2px] border-background shadow-sm flex items-center justify-center text-2xl font-semibold text-muted-foreground shrink-0">
+                  <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-accent/10 overflow-hidden border-[2px] border-background shadow-sm flex items-center justify-center text-3xl sm:text-4xl font-semibold text-accent shrink-0 self-center sm:self-start">
                     {avatar ? <img src={avatar} alt={name} className="w-full h-full object-cover" /> : name.slice(0,1).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
